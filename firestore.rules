@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// Règles de sécurité RetouLink (Sprint 1).
+// Chaque utilisateur a un document users/{uid} : { name, email, role, storeId?, active }.
+// role ∈ store | supplier | driver | admin
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && profile().active == true
+        && profile().role == role;
+    }
+
+    function isAdmin()    { return hasRole('admin'); }
+    function isSupplier() { return hasRole('supplier'); }
+    function isStore()    { return hasRole('store'); }
+
+    // Comptes : chacun lit le sien ; seul l'administrateur crée et modifie.
+    // Personne ne modifie le compte d'un autre (hors admin), personne ne supprime.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isAdmin()
+        && request.resource.data.role in ['store', 'supplier', 'driver', 'admin'];
+      allow delete: if false;
+    }
+
+    // Magasins : lisibles par tout utilisateur connecté, gérés par l'admin.
+    match /stores/{storeId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Demandes de retour.
+    match /returnRequests/{requestId} {
+      // Magasin : uniquement les demandes de son magasin. Fournisseur et admin : toutes.
+      allow read: if isSupplier() || isAdmin()
+        || (isStore() && resource.data.storeId == profile().storeId);
+
+      // Magasin : création pour son propre magasin, toujours « en attente ».
+      allow create: if isStore()
+        && request.resource.data.storeId == profile().storeId
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.items.size() > 0
+        && request.resource.data.parcels > 0;
+
+      // Fournisseur : décision sur une demande en attente, seuls les champs
+      // de statut changent.
+      allow update: if isSupplier()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected', 'correction']
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'supplierNote', 'history']);
+
+      allow delete: if false;
+    }
+
+    // Compteur des références RET-XXXX (incrémenté lors d'une création).
+    match /counters/returnRequests {
+      allow read: if isStore();
+      allow write: if isStore()
+        && request.resource.data.last == (resource == null ? 0 : resource.data.last) + 1;
+    }
+  }
+}

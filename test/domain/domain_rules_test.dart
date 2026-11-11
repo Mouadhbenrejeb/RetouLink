@@ -1,0 +1,152 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:retoulink/core/router/app_router.dart';
+import 'package:retoulink/features/admin/domain/user_admin.dart';
+import 'package:retoulink/features/auth/domain/app_user.dart';
+import 'package:retoulink/features/returns/domain/return_draft.dart';
+import 'package:retoulink/features/returns/domain/return_request.dart';
+import 'package:retoulink/features/review/domain/review_decision.dart';
+
+ReturnRequest _request(ReturnStatus status) => ReturnRequest(
+      id: 'r1',
+      ref: 'RET-0001',
+      storeId: 's1',
+      storeName: 'Magasin test',
+      createdBy: 'u1',
+      createdAt: DateTime(2026, 11, 10),
+      status: status,
+      items: const [
+        ReturnItem(productName: 'Lait', quantity: 2, reason: ReturnReason.damaged),
+      ],
+      parcels: 1,
+    );
+
+void main() {
+  group('Référence RET-XXXX', () {
+    test('est complétée sur 4 chiffres', () {
+      expect(formatReturnRef(7), 'RET-0007');
+      expect(formatReturnRef(148), 'RET-0148');
+      expect(formatReturnRef(12345), 'RET-12345');
+    });
+  });
+
+  group('ReturnDraft (US05)', () {
+    test('une demande complète est valide', () {
+      const draft = ReturnDraft(items: [
+        ReturnItemDraft(productName: 'Yaourt', quantity: 3, reason: ReturnReason.shortDate),
+      ], parcels: 1);
+      expect(draft.validate(), isEmpty);
+      expect(draft.toItems().single.quantity, 3);
+    });
+
+    test('au moins un produit est obligatoire', () {
+      const draft = ReturnDraft(items: [], parcels: 1);
+      expect(draft.validate(), contains('Ajoutez au moins un produit.'));
+    });
+
+    test('nom, quantité > 0 et motif sont obligatoires', () {
+      const draft = ReturnDraft(items: [ReturnItemDraft(quantity: 0)], parcels: 1);
+      final errors = draft.validate();
+      expect(errors, hasLength(3));
+      expect(errors.join(), contains('nom est obligatoire'));
+      expect(errors.join(), contains('supérieure à 0'));
+      expect(errors.join(), contains('motif'));
+    });
+
+    test('le nombre de colis doit être au moins 1', () {
+      const draft = ReturnDraft(items: [
+        ReturnItemDraft(productName: 'Yaourt', quantity: 3, reason: ReturnReason.unsold),
+      ], parcels: 0);
+      expect(draft.isValid, isFalse);
+    });
+  });
+
+  group('Décision du fournisseur (US10)', () {
+    test('valider une demande en attente, sans remarque', () {
+      final change = decideReview(_request(ReturnStatus.pending), ReviewDecision.approve,
+          by: 'Fournisseur');
+      expect(change.status, ReturnStatus.approved);
+      expect(change.note, isNull);
+    });
+
+    test('refuser ou demander correction exige une remarque', () {
+      for (final d in [ReviewDecision.reject, ReviewDecision.requestCorrection]) {
+        expect(
+          () => decideReview(_request(ReturnStatus.pending), d, by: 'F', note: '  '),
+          throwsA(isA<ReviewException>()),
+        );
+      }
+      final change = decideReview(
+          _request(ReturnStatus.pending), ReviewDecision.requestCorrection,
+          by: 'F', note: ' Préciser le lot ');
+      expect(change.status, ReturnStatus.correction);
+      expect(change.note, 'Préciser le lot');
+    });
+
+    test('seule une demande en attente peut être examinée', () {
+      for (final s in ReturnStatus.values.where((s) => s != ReturnStatus.pending)) {
+        expect(
+          () => decideReview(_request(s), ReviewDecision.approve, by: 'F'),
+          throwsA(isA<ReviewException>()),
+          reason: s.name,
+        );
+      }
+    });
+
+    test("le changement est ajouté à l'historique", () {
+      final r = _request(ReturnStatus.pending);
+      final change = decideReview(r, ReviewDecision.reject, by: 'F', note: 'Hors délai');
+      final updated = r.applying(change);
+      expect(updated.status, ReturnStatus.rejected);
+      expect(updated.supplierNote, 'Hors délai');
+      expect(updated.history.last, same(change));
+    });
+  });
+
+  group('Tri des demandes', () {
+    test('le fournisseur voit les demandes en attente en premier', () {
+      final old = _request(ReturnStatus.pending);
+      final recentApproved = ReturnRequest(
+        id: 'r2', ref: 'RET-0002', storeId: 's1', storeName: 'M', createdBy: 'u',
+        createdAt: DateTime(2026, 11, 11), status: ReturnStatus.approved,
+        items: const [], parcels: 1,
+      );
+      expect(sortForReview([recentApproved, old]).first.id, 'r1');
+      expect(sortNewestFirst([old, recentApproved]).first.id, 'r2');
+    });
+  });
+
+  group('Création de compte (US19)', () {
+    test('un compte Magasin doit être lié à un magasin', () {
+      const input = NewUserInput(
+          name: 'M', email: 'm@x.tn', password: 'secret1', role: UserRole.store);
+      expect(input.validate().join(), contains('lié à un magasin'));
+    });
+
+    test('e-mail valide et mot de passe de 6 caractères', () {
+      const input = NewUserInput(
+          name: '', email: 'pas-un-email', password: '123', role: UserRole.driver);
+      expect(input.validate(), hasLength(3));
+    });
+  });
+
+  group('Garde de rôle (US02)', () {
+    const store = AppUser(
+        id: 'u', name: 'M', email: 'm@x.tn', role: UserRole.store, storeId: 's');
+
+    test('un visiteur non connecté est envoyé vers la connexion', () {
+      expect(roleRedirect(null, '/magasin'), '/login');
+      expect(roleRedirect(null, '/login'), isNull);
+    });
+
+    test("un utilisateur connecté arrive dans l'espace de son rôle", () {
+      expect(roleRedirect(store, '/login'), '/magasin');
+      expect(roleRedirect(store, '/magasin/nouvelle'), isNull);
+    });
+
+    test("un utilisateur ne peut pas ouvrir l'espace d'un autre rôle", () {
+      expect(roleRedirect(store, '/fournisseur'), '/magasin');
+      expect(roleRedirect(store, '/admin/nouveau'), '/magasin');
+      expect(roleRedirect(store, '/magasinier'), '/magasin');
+    });
+  });
+}

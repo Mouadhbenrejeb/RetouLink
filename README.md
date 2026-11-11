@@ -1,0 +1,127 @@
+# RetouLink
+
+Application mobile de gestion des retours fournisseur — Projet Personnel, Master 2 Ingénierie de Développement Mobile, ISG Gabès (encadrante : Mme Nadia Ghaibi).
+
+Les magasins créent leurs demandes de retour, le fournisseur les valide, une IA (Gemini 2.5 Flash) propose la planification des collectes (date, chauffeur, véhicule, trajet sur carte CARTO) et le chauffeur met à jour l'avancement en temps réel.
+
+## Équipe et rôles Scrum
+
+| Membre | Rôle |
+|---|---|
+| Abdelkader Guesmi | Product Owner |
+| Mouadh Rejeb | Scrum Master + Développeur |
+| Nacim Rached | Développeur |
+| Raouf Nafkha | Développeur |
+| Jalila Zagrouba | Développeuse |
+| Shayma (Chaima) Othmeni | Développeuse / UX & tests — compte Jira à ajouter |
+
+Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de référence : [`docs/backlog.json`](docs/backlog.json). Documentation (cahier des charges, UML, choix techniques) : [`docs/`](docs/).
+
+## Sprint 1 — contenu livré (Must Have)
+
+| Story | Fonctionnalité |
+|---|---|
+| US01 | Connexion par e-mail et mot de passe (compte désactivé refusé, session conservée) |
+| US02 | Redirection vers l'espace du rôle + garde de routes + règles Firestore |
+| US03 | Déconnexion depuis chaque espace |
+| US05 | Création d'une demande de retour (produits, quantités, motifs, colis, commentaire) → « En attente », référence `RET-XXXX` |
+| US06 | Liste « Mes retours » en temps réel, compteurs, badges de statut, remarque du fournisseur |
+| US09 | Liste des demandes pour le fournisseur, en attente d'abord, et détail |
+| US10 | Valider / demander correction / refuser (remarque obligatoire sauf validation), historique |
+| US19 | Création de compte par l'administrateur avec rôle (et magasin pour un compte Magasin) |
+| T12–T15 | Architecture Flutter, Firebase (Auth, Firestore, règles), modèle de données, tests |
+
+L'espace Chauffeur est un écran d'attente (collectes au Sprint 3). La planification IA arrive au Sprint 2.
+
+## Lancer l'application (mode démo)
+
+Sans projet Firebase, l'application démarre automatiquement en **mode démo** : données en mémoire (magasins de la région de Gabès, demandes dans différents statuts), mises à jour en temps réel comme avec Firestore.
+
+```bash
+flutter pub get
+flutter run -d chrome        # navigateur
+flutter run                  # téléphone Android branché ou émulateur
+```
+
+Comptes de démo (mot de passe `demo123`, ils sont aussi proposés sur l'écran de connexion) :
+
+| Rôle | E-mail |
+|---|---|
+| Magasin (Gabès Centre) | `magasin@retoulink.tn` |
+| Magasin (Médenine Nord) | `medenine@retoulink.tn` |
+| Fournisseur | `fournisseur@retoulink.tn` |
+| Chauffeur | `chauffeur@retoulink.tn` |
+| Administrateur | `admin@retoulink.tn` |
+
+Pour forcer le mode démo même quand Firebase est configuré : `flutter run --dart-define=DEMO=true`.
+
+Scénario de démo du Sprint 1 : connexion Magasin → nouvelle demande → déconnexion → connexion Fournisseur → ouverture de la demande → refus sans remarque (refusé) → validation → retour Magasin : statut « Validée ». Puis Admin → nouveau compte Magasin → connexion avec ce compte.
+
+## Connecter Firebase
+
+1. Créer un projet sur <https://console.firebase.google.com>, activer **Authentication → E-mail/Mot de passe** et **Cloud Firestore**.
+2. Générer la configuration (remplace `lib/firebase_options.dart`, actuellement un fichier provisoire qui renvoie `null`) :
+   ```bash
+   dart pub global activate flutterfire_cli
+   flutterfire configure --project=<id-du-projet>
+   ```
+3. Déployer les règles de sécurité :
+   ```bash
+   firebase deploy --only firestore:rules
+   ```
+4. Créer le premier administrateur à la main : un utilisateur dans Authentication, puis un document `users/{uid}` `{ name, email, role: "admin", active: true }`. Créer les magasins dans `stores/{id}` `{ name, address, lat, lng }`. Ensuite, l'admin crée les autres comptes depuis l'application.
+
+Modèle de données Firestore :
+
+| Collection | Champs |
+|---|---|
+| `users/{uid}` | `name, email, role (store/supplier/driver/admin), storeId?, active` |
+| `stores/{id}` | `name, address, lat, lng` |
+| `returnRequests/{id}` | `ref, storeId, storeName, createdBy, createdAt, status, items[{productName, productRef, quantity, reason}], parcels, comment, supplierNote, history[{status, by, at, note}]` |
+| `counters/returnRequests` | `last` (numéro de la dernière référence `RET-XXXX`) |
+
+Statuts : `pending` (En attente), `approved` (Validée), `rejected` (Refusée), `correction` (À corriger), `planned` (Planifiée), `collected` (Collectée).
+
+## Architecture
+
+Organisation par fonctionnalité, chacune découpée en `domain` (modèles et règles métier, sans Flutter), `data` (dépôts Firebase et démo) et `presentation` (écrans). État et injection : Riverpod ; navigation et gardes de rôle : go_router.
+
+```
+lib/
+  main.dart                 choix Firebase / démo, ProviderScope
+  app.dart                  MaterialApp.router
+  firebase_options.dart     provisoire, remplacé par flutterfire configure
+  core/
+    providers.dart          dépôts injectés et flux temps réel
+    router/app_router.dart  routes + garde de rôle (roleRedirect)
+    theme/app_theme.dart    couleurs de la maquette, badges de statut
+    widgets/                badges, bouton de déconnexion, etc.
+    demo/demo_database.dart données de démonstration en mémoire
+  features/
+    auth/      connexion, rôles (AppUser, UserRole)
+    returns/   demandes de retour (ReturnRequest, ReturnDraft)
+    review/    décision du fournisseur (ReviewDecision, ReviewService)
+    admin/     comptes et magasins (NewUserInput, Store)
+    driver/    espace chauffeur (Sprint 3)
+test/
+  domain/   règles métier et garde de rôle
+  data/     dépôts de démo
+  widget/   parcours complets par rôle
+```
+
+Chaque dépôt est une interface (`AuthRepository`, `ReturnsRepository`, `UserAdminRepository`) avec une implémentation Firebase et une implémentation démo. Les écrans ne dépendent que des interfaces.
+
+## Qualité
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Workflow Git
+
+- `main` : versions validées en Sprint Review ; `develop` : intégration.
+- Une branche par ticket Jira : `feature/SCRUM-<n>-description` (ex. `feature/SCRUM-12-creation-demande`).
+- Messages de commit : `SCRUM-<n> type: description` (type = feat, fix, test, docs, refactor).
+- Merge Request / Pull Request vers `develop` avec relecture par un autre membre ; `flutter analyze` et `flutter test` doivent passer.
+- Ne jamais committer de secrets (clés API Gemini, comptes de service) : la clé Gemini restera côté Cloud Functions.
