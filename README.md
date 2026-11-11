@@ -33,6 +33,11 @@ Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de 
 
 L'espace Chauffeur est un écran d'attente (collectes au Sprint 3). La planification IA arrive au Sprint 2.
 
+## Télécharger l'APK (Android)
+
+La dernière version de démo est publiée dans les [Releases](https://github.com/Mouadhbenrejeb/RetouLink/releases) :
+[RetouLink – Sprint 1](https://github.com/Mouadhbenrejeb/RetouLink/releases/tag/v0.1.0-sprint1) → fichier `RetouLink-sprint1.apk`.
+
 ## Lancer l'application (mode démo)
 
 Sans projet Firebase, l'application démarre automatiquement en **mode démo** : données en mémoire (magasins de la région de Gabès, demandes dans différents statuts), mises à jour en temps réel comme avec Firestore.
