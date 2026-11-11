@@ -64,17 +64,20 @@ Scénario de démo du Sprint 1 : connexion Magasin → nouvelle demande → déc
 
 ## Connecter Firebase
 
-1. Créer un projet sur <https://console.firebase.google.com>, activer **Authentication → E-mail/Mot de passe** et **Cloud Firestore**.
-2. Générer la configuration (remplace `lib/firebase_options.dart`, actuellement un fichier provisoire qui renvoie `null`) :
-   ```bash
-   dart pub global activate flutterfire_cli
-   flutterfire configure --project=<id-du-projet>
-   ```
-3. Déployer les règles de sécurité :
-   ```bash
-   firebase deploy --only firestore:rules
-   ```
-4. Créer le premier administrateur à la main : un utilisateur dans Authentication, puis un document `users/{uid}` `{ name, email, role: "admin", active: true }`. Créer les magasins dans `stores/{id}` `{ name, address, lat, lng }`. Ensuite, l'admin crée les autres comptes depuis l'application.
+Le projet Firebase **`retoulink`** est créé et branché (`lib/firebase_options.dart`, Android + Web) :
+
+- **Authentication** : fournisseur E-mail/Mot de passe activé.
+- **Cloud Firestore** : base `(default)` en mode production, règles de `firestore.rules` publiées.
+- **Magasins** : `stores/store-gabes` et `stores/store-medenine` créés (coordonnées GPS à compléter au Sprint 2).
+
+Sur Android et Web, l'application utilise donc Firebase ; ailleurs (iOS, tests) elle reste en mode démo.
+Pour forcer le mode démo : `flutter run --dart-define=DEMO=true`.
+
+Premier administrateur (une seule fois) : créer l'utilisateur dans **Authentication → Utilisateurs → Ajouter un utilisateur**,
+puis un document `users/{uid}` `{ name, email, role: "admin", active: true }` dans Firestore.
+L'administrateur crée ensuite les autres comptes (magasins, fournisseur, chauffeurs) depuis l'application.
+
+Après une modification de `firestore.rules`, la republier (console Firebase → Firestore → Règles, ou `firebase deploy --only firestore:rules`).
 
 Modèle de données Firestore :
 
