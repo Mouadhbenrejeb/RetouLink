@@ -36,7 +36,10 @@ L'espace Chauffeur est un écran d'attente (collectes au Sprint 3). La planifica
 ## Télécharger l'APK (Android)
 
 La dernière version de démo est publiée dans les [Releases](https://github.com/Mouadhbenrejeb/RetouLink/releases) :
-[RetouLink – Sprint 1](https://github.com/Mouadhbenrejeb/RetouLink/releases/tag/v0.1.0-sprint1) → fichier `RetouLink-sprint1.apk`.
+[RetouLink – Sprint 1](https://github.com/Mouadhbenrejeb/RetouLink/releases/tag/v0.1.0-sprint1) :
+
+- `RetouLink-sprint1-firebase.apk` : connecté à Firebase (données réelles, comptes créés par l'administrateur) ;
+- `RetouLink-sprint1.apk` : mode démo (données en mémoire, comptes `...@retoulink.tn` / `demo123`).
 
 ## Lancer l'application (mode démo)
 
