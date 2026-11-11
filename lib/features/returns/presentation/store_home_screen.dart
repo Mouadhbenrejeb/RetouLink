@@ -7,55 +7,101 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../domain/return_request.dart';
 
+enum _StoreFilter {
+  all('Toutes', null),
+  ongoing('En cours', {
+    ReturnStatus.pending,
+    ReturnStatus.correction,
+    ReturnStatus.approved,
+    ReturnStatus.planned,
+  }),
+  done('Terminées', {ReturnStatus.rejected, ReturnStatus.collected});
+
+  const _StoreFilter(this.label, this.statuses);
+  final String label;
+  final Set<ReturnStatus>? statuses;
+
+  bool accepts(ReturnRequest r) => statuses?.contains(r.status) ?? true;
+}
+
 /// Espace Magasin : mes demandes et leur statut, en temps réel (US06).
-class StoreHomeScreen extends ConsumerWidget {
+class StoreHomeScreen extends ConsumerStatefulWidget {
   const StoreHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StoreHomeScreen> createState() => _StoreHomeScreenState();
+}
+
+class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
+  _StoreFilter _filter = _StoreFilter.all;
+
+  @override
+  Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider).value;
     final requests = ref.watch(storeRequestsProvider);
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 72,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(user?.name ?? '',
-                style: const TextStyle(fontSize: 14, color: AppColors.muted,
-                    fontWeight: FontWeight.w400)),
-            const Text('Mes retours'),
-          ],
-        ),
-        actions: const [LogoutButton(), SizedBox(width: 8)],
+      appBar: BigAppBar(
+        overline: user?.name ?? '',
+        title: 'Mes retours',
+        actions: const [
+          SoonIconButton(
+              icon: Icons.notifications_none,
+              tooltip: 'Notifications',
+              message: 'Disponible au prochain sprint'),
+          LogoutButton(),
+        ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('new_request'),
+        onPressed: () => context.push('/magasin/nouvelle'),
+        icon: const Icon(Icons.add),
+        label: const Text('Nouvelle demande'),
+      ),
+      bottomNavigationBar: const AppBottomNav(items: [
+        NavItem(
+            icon: Icons.inventory_2_outlined,
+            selectedIcon: Icons.inventory_2,
+            label: 'Retours'),
+        NavItem(
+            icon: Icons.local_shipping_outlined,
+            selectedIcon: Icons.local_shipping,
+            label: 'Suivi'),
+        NavItem(
+            icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
+      ]),
       body: AsyncBody(
         value: requests,
-        data: (list) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          children: [
-            _Counters(list),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('new_request'),
-              onPressed: () => context.push('/magasin/nouvelle'),
-              icon: const Icon(Icons.add),
-              label: const Text('Nouvelle demande de retour'),
-            ),
-            const SizedBox(height: 20),
-            if (list.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Text("Vous n'avez encore aucune demande de retour.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.muted)),
+        data: (list) {
+          final visible = list.where(_filter.accepts).toList();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            children: [
+              _Counters(list),
+              const SizedBox(height: 12),
+              FilterChips<_StoreFilter>(
+                options: [
+                  for (final f in _StoreFilter.values)
+                    ChipOption(f, f.label, key: Key('store_filter_${f.name}')),
+                ],
+                selected: _filter,
+                onSelected: (f) => setState(() => _filter = f),
               ),
-            for (final r in list) ...[
-              _RequestCard(r),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
+              if (visible.isEmpty)
+                EmptyState(
+                  icon: Icons.inventory_2_outlined,
+                  title: list.isEmpty ? 'Aucune demande' : 'Aucune demande ici',
+                  message: list.isEmpty
+                      ? "Vous n'avez encore aucune demande de retour."
+                      : 'Aucune demande ne correspond à ce filtre.',
+                ),
+              for (final r in visible) ...[
+                _RequestCard(r),
+                const SizedBox(height: 10),
+              ],
             ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -65,34 +111,22 @@ class _Counters extends StatelessWidget {
   const _Counters(this.list);
   final List<ReturnRequest> list;
 
-  int _count(ReturnStatus s) => list.where((r) => r.status == s).length;
-
   @override
   Widget build(BuildContext context) {
-    final tiles = [
-      ('En attente', _count(ReturnStatus.pending)),
-      ('À corriger', _count(ReturnStatus.correction)),
-      ('Validées', _count(ReturnStatus.approved) + _count(ReturnStatus.planned)),
+    const tiles = [
+      ('En attente', ReturnStatus.pending),
+      ('À corriger', ReturnStatus.correction),
+      ('Planifiées', ReturnStatus.planned),
     ];
     return Row(
       children: [
-        for (final (i, (label, n)) in tiles.indexed) ...[
+        for (final (i, (label, status)) in tiles.indexed) ...[
           if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('$n',
-                        style: const TextStyle(
-                            fontSize: 24, fontWeight: FontWeight.w700)),
-                    Text(label,
-                        style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                  ],
-                ),
-              ),
+            child: StatCard(
+              count: list.where((r) => r.status == status).length,
+              label: label,
+              color: statusColors(status).foreground,
             ),
           ),
         ],
@@ -107,8 +141,7 @@ class _RequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showNote = r.supplierNote != null &&
-        (r.status == ReturnStatus.correction || r.status == ReturnStatus.rejected);
+    final note = r.supplierNote;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -120,20 +153,36 @@ class _RequestCard extends StatelessWidget {
                 Expanded(
                   child: Text(r.ref,
                       style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w600)),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink)),
                 ),
                 StatusBadge(r.status),
               ],
             ),
             const SizedBox(height: 6),
-            Text(
-              '${r.items.length} produit${r.items.length > 1 ? 's' : ''} · '
-              '${r.totalUnits} unités · créée le ${dateFormat.format(r.createdAt)}',
-              style: const TextStyle(fontSize: 14, color: AppColors.muted),
+            Text(requestSummary(r),
+                style: const TextStyle(fontSize: 14, color: AppColors.ink2)),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(Icons.calendar_today_outlined,
+                    size: 14, color: AppColors.ink3),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text('Créée le ${formatShortDate(r.createdAt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
+                ),
+              ],
             ),
-            if (showNote) ...[
-              const SizedBox(height: 8),
-              NoteBox('Fournisseur : ${r.supplierNote}'),
+            if (note != null && r.status == ReturnStatus.correction) ...[
+              const SizedBox(height: 10),
+              InfoBox('Fournisseur : $note'),
+            ] else if (note != null && r.status == ReturnStatus.rejected) ...[
+              const SizedBox(height: 10),
+              InfoBox('Fournisseur : $note', tone: InfoBoxTone.danger),
             ],
           ],
         ),

@@ -18,6 +18,9 @@ Future<DemoDatabase> _pumpApp(WidgetTester tester) async {
   return db;
 }
 
+String? _pageTitle(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('page_title'))).data;
+
 Future<void> _login(WidgetTester tester, String email) async {
   await tester.enterText(find.byKey(const Key('login_email')), email);
   await tester.enterText(find.byKey(const Key('login_password')), demoPassword);
@@ -34,13 +37,13 @@ void main() {
 
     const homes = {
       'magasin@retoulink.tn': 'Mes retours',
-      'fournisseur@retoulink.tn': 'Demandes de retour',
+      'fournisseur@retoulink.tn': 'Demandes',
       'chauffeur@retoulink.tn': 'Ma tournée',
       'admin@retoulink.tn': 'Utilisateurs',
     };
     for (final MapEntry(key: email, value: title) in homes.entries) {
       await _login(tester, email);
-      expect(find.text(title), findsOneWidget, reason: email);
+      expect(_pageTitle(tester), title, reason: email);
       // Déconnexion (US03) : retour à l'écran de connexion.
       await tester.tap(find.byTooltip('Se déconnecter'));
       await tester.pumpAndSettle();
@@ -97,7 +100,7 @@ void main() {
   testWidgets('le fournisseur valide une demande (US09, US10)', (tester) async {
     final db = await _pumpApp(tester);
     await _login(tester, 'fournisseur@retoulink.tn');
-    expect(find.text('2 demandes à examiner'), findsOneWidget);
+    expect(find.text('À examiner · 2'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('request_RET-0148')));
     await tester.pumpAndSettle();
@@ -112,7 +115,7 @@ void main() {
     await tester.tap(find.byKey(const Key('approve')));
     await tester.pumpAndSettle();
     expect(db.requests['req-148']!.status, ReturnStatus.approved);
-    expect(find.text('1 demande à examiner'), findsOneWidget);
+    expect(find.text('À examiner · 1'), findsOneWidget);
   });
 
   testWidgets("l'administrateur crée un compte Magasin (US19)", (tester) async {
@@ -131,8 +134,51 @@ void main() {
     await tester.tap(find.byKey(const Key('create_user')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Utilisateurs'), findsOneWidget);
+    expect(_pageTitle(tester), 'Utilisateurs');
     expect(find.text('mareth@retoulink.tn'), findsOneWidget);
     expect(db.accounts.values.any((a) => a.user.storeId == 'store-mareth'), isTrue);
+  });
+
+  testWidgets('magasin : les filtres « En cours » / « Terminées » filtrent la liste',
+      (tester) async {
+    await _pumpApp(tester);
+    await _login(tester, 'magasin@retoulink.tn');
+    // « Toutes » par défaut.
+    expect(find.text('RET-0148'), findsOneWidget);
+    expect(find.text('RET-0132'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('store_filter_done')));
+    await tester.pumpAndSettle();
+    expect(find.text('RET-0132'), findsOneWidget); // refusée
+    expect(find.text('RET-0148'), findsNothing);
+    expect(find.text('RET-0146'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('store_filter_ongoing')));
+    await tester.pumpAndSettle();
+    expect(find.text('RET-0148'), findsOneWidget); // en attente
+    expect(find.text('RET-0146'), findsOneWidget); // à corriger
+    expect(find.text('RET-0141'), findsOneWidget); // validée
+    expect(find.text('RET-0132'), findsNothing);
+  });
+
+  testWidgets('fournisseur : « À examiner » ne montre que les demandes en attente',
+      (tester) async {
+    await _pumpApp(tester);
+    await _login(tester, 'fournisseur@retoulink.tn');
+    expect(find.byKey(const Key('request_RET-0148')), findsOneWidget);
+    expect(find.byKey(const Key('request_RET-0145')), findsOneWidget);
+    expect(find.byKey(const Key('request_RET-0141')), findsNothing);
+    expect(find.byKey(const Key('request_RET-0132')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('supplier_filter_approved')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('request_RET-0141')), findsOneWidget);
+    expect(find.byKey(const Key('request_RET-0148')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('supplier_filter_all')));
+    await tester.pumpAndSettle();
+    for (final ref in ['RET-0132', 'RET-0141', 'RET-0145', 'RET-0146', 'RET-0148']) {
+      expect(find.byKey(Key('request_$ref')), findsOneWidget, reason: ref);
+    }
   });
 }

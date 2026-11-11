@@ -87,26 +87,43 @@ class _NewReturnScreenState extends ConsumerState<NewReturnScreen> {
     final user = ref.watch(currentUserProvider).value;
     final draft = _draft();
     final units = draft.items.fold<int>(0, (s, i) => s + i.quantity);
+    final products = plural(_items.length, 'produit');
     return Scaffold(
-      appBar: AppBar(title: const Text('Nouvelle demande')),
+      appBar: const DetailAppBar(title: 'Nouvelle demande'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           Row(
             children: [
-              Expanded(child: _InfoTile('Magasin', user?.name ?? '')),
+              Expanded(
+                child: InfoTile(
+                    icon: Icons.storefront_outlined,
+                    label: 'Magasin',
+                    value: (user?.name ?? '').replaceFirst(RegExp(r'^Magasin\s+'), '')),
+              ),
               const SizedBox(width: 10),
               Expanded(
-                  child: _InfoTile('Date de création', dateFormat.format(DateTime.now()))),
+                child: InfoTile(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Date',
+                    value: formatShortDate(DateTime.now())),
+              ),
             ],
           ),
-          const SizedBox(height: 18),
-          const Text('PRODUITS À RETOURNER',
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.6,
-                  color: AppColors.muted)),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Produits à retourner',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink)),
+              ),
+              Text(products,
+                  style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
+            ],
+          ),
           const SizedBox(height: 10),
           for (final (index, item) in _items.indexed) ...[
             _ItemCard(
@@ -118,99 +135,53 @@ class _NewReturnScreenState extends ConsumerState<NewReturnScreen> {
             ),
             const SizedBox(height: 10),
           ],
-          OutlinedButton.icon(
+          DashedButton(
             key: const Key('add_item'),
+            label: 'Ajouter un produit',
             onPressed: () => setState(() => _items.add(_ItemFields())),
-            icon: const Icon(Icons.add),
-            label: const Text('Ajouter un produit'),
           ),
-          const SizedBox(height: 18),
-          TextField(
-            key: const Key('parcels'),
+          const SizedBox(height: 20),
+          LabeledField(
+            label: 'Nombre de colis estimé',
+            fieldKey: const Key('parcels'),
             controller: _parcels,
+            icon: Icons.inventory_2_outlined,
             keyboardType: TextInputType.number,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Nombre de colis estimé',
-              helperText: 'Aide à remplir au mieux les véhicules de collecte.',
-            ),
           ),
-          const SizedBox(height: 14),
-          TextField(
-            key: const Key('comment'),
+          const SizedBox(height: 16),
+          LabeledField(
+            label: 'Commentaire (optionnel)',
+            fieldKey: const Key('comment'),
             controller: _comment,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Commentaire (optionnel)'),
+            hint: 'Ex. disponible le matin uniquement',
+            maxLines: 3,
           ),
           if (_errors.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Container(
-              key: const Key('form_errors'),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                  color: const Color(0xFFFEE2E2),
-                  borderRadius: BorderRadius.circular(12)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final e in _errors)
-                    Text('• $e', style: const TextStyle(color: Color(0xFF991B1B))),
-                ],
-              ),
-            ),
+            ErrorList(_errors, key: const Key('form_errors')),
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: AppColors.border)),
+      bottomNavigationBar: ActionBar(
+        children: [
+          Text(
+            '$products · ${plural(units, 'unité')} · statut initial « En attente »',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AppColors.ink2),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '${_items.length} produit${_items.length > 1 ? 's' : ''} · $units unités · statut initial « En attente »',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.muted),
-              ),
-              const SizedBox(height: 8),
-              FilledButton(
-                key: const Key('submit_request'),
-                onPressed: _saving ? null : _submit,
-                child: const Text('Envoyer la demande'),
-              ),
-            ],
+          const SizedBox(height: 10),
+          AppButton(
+            key: const Key('submit_request'),
+            label: 'Envoyer la demande',
+            icon: Icons.send_outlined,
+            loading: _saving,
+            onPressed: _submit,
           ),
-        ),
+        ],
       ),
     );
   }
-}
-
-class _InfoTile extends StatelessWidget {
-  const _InfoTile(this.label, this.value);
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-              const SizedBox(height: 4),
-              Text(value,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ),
-      );
 }
 
 class _ItemCard extends StatelessWidget {
@@ -228,73 +199,118 @@ class _ItemCard extends StatelessWidget {
   final VoidCallback onChanged;
   final VoidCallback onRemove;
 
+  /// Champ intégré à la carte : sans cadre, souligné au focus.
+  static InputDecoration _inline(String hint, double size) => InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(fontSize: size, color: AppColors.ink3),
+        filled: false,
+        isDense: true,
+        constraints: const BoxConstraints(),
+        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: AppColors.primary, width: 2)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final n = index + 1;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(16, 10, 4, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text('Produit $n',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          key: Key('item_name_$index'),
+                          controller: item.name,
+                          onChanged: (_) => onChanged(),
+                          style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink),
+                          decoration: _inline('Nom du produit $n', 15),
+                        ),
+                        TextField(
+                          key: Key('item_ref_$index'),
+                          controller: item.ref,
+                          style: const TextStyle(fontSize: 13, color: AppColors.ink3),
+                          decoration: _inline('Référence / lot (optionnel)', 13),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 if (canRemove)
                   IconButton(
                     tooltip: 'Supprimer le produit $n',
                     icon: const Icon(Icons.delete_outline, color: AppColors.danger),
                     onPressed: onRemove,
-                  ),
+                  )
+                else
+                  const SizedBox(width: 12),
               ],
             ),
-            const SizedBox(height: 6),
-            TextField(
-              key: Key('item_name_$index'),
-              controller: item.name,
-              onChanged: (_) => onChanged(),
-              decoration: const InputDecoration(labelText: 'Nom du produit'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              key: Key('item_ref_$index'),
-              controller: item.ref,
-              decoration:
-                  const InputDecoration(labelText: 'Référence / lot (optionnel)'),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _QuantityStepper(
-                  index: index,
-                  value: item.quantity,
-                  onChanged: (q) {
-                    item.quantity = q;
-                    onChanged();
-                  },
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonFormField<ReturnReason>(
-                    key: Key('item_reason_$index'),
-                    initialValue: item.reason,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Motif'),
-                    items: [
-                      for (final r in ReturnReason.values)
-                        DropdownMenuItem(value: r, child: Text(r.label)),
-                    ],
-                    onChanged: (r) {
-                      item.reason = r;
-                      onChanged();
-                    },
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Labeled(
+                    label: 'Quantité',
+                    stretch: false,
+                    child: _QuantityStepper(
+                      index: index,
+                      value: item.quantity,
+                      onChanged: (q) {
+                        item.quantity = q;
+                        onChanged();
+                      },
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Labeled(
+                      label: 'Motif',
+                      child: DropdownButtonFormField<ReturnReason>(
+                        key: Key('item_reason_$index'),
+                        initialValue: item.reason,
+                        isExpanded: true,
+                        hint: const Text('Choisir',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 15, color: AppColors.ink3)),
+                        borderRadius: BorderRadius.circular(12),
+                        decoration: const InputDecoration(
+                            contentPadding: EdgeInsets.fromLTRB(14, 14, 8, 14)),
+                        items: [
+                          for (final r in ReturnReason.values)
+                            DropdownMenuItem(
+                                value: r,
+                                child: Text(r.label,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 15))),
+                        ],
+                        onChanged: (r) {
+                          item.reason = r;
+                          onChanged();
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -311,42 +327,38 @@ class _QuantityStepper extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Quantité', style: TextStyle(fontSize: 13)),
-          const SizedBox(height: 4),
-          Container(
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: AppColors.fieldBorder),
-              borderRadius: BorderRadius.circular(12),
+  Widget build(BuildContext context) => Container(
+        height: 52,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.outline),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Diminuer la quantité',
+              icon: const Icon(Icons.remove, size: 20),
+              color: AppColors.ink,
+              onPressed: value > 1 ? () => onChanged(value - 1) : null,
             ),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Diminuer la quantité',
-                  icon: const Icon(Icons.remove),
-                  onPressed: value > 1 ? () => onChanged(value - 1) : null,
-                ),
-                SizedBox(
-                  width: 32,
-                  child: Text('$value',
-                      key: Key('item_qty_$index'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w600)),
-                ),
-                IconButton(
-                  key: Key('item_qty_plus_$index'),
-                  tooltip: 'Augmenter la quantité',
-                  icon: const Icon(Icons.add),
-                  onPressed: () => onChanged(value + 1),
-                ),
-              ],
+            SizedBox(
+              width: 28,
+              child: Text('$value',
+                  key: Key('item_qty_$index'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
             ),
-          ),
-        ],
+            IconButton(
+              key: Key('item_qty_plus_$index'),
+              tooltip: 'Augmenter la quantité',
+              icon: const Icon(Icons.add, size: 20),
+              color: AppColors.ink,
+              onPressed: () => onChanged(value + 1),
+            ),
+          ],
+        ),
       );
 }

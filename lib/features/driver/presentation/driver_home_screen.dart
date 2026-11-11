@@ -1,41 +1,37 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/providers.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 
 /// Espace Chauffeur — les collectes arrivent au Sprint 3 (US16, US17).
-class DriverHomeScreen extends ConsumerWidget {
+class DriverHomeScreen extends StatelessWidget {
   const DriverHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserProvider).value;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ma tournée'),
-        actions: const [LogoutButton(), SizedBox(width: 8)],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.local_shipping_outlined,
-                  size: 56, color: AppColors.accent),
-              const SizedBox(height: 16),
-              Text('Bonjour ${user?.name ?? ''}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              const Text('Vos collectes apparaîtront ici (Sprint 3).',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted)),
-            ],
+  Widget build(BuildContext context) => const Scaffold(
+        appBar: BigAppBar(
+          overline: 'Chauffeur',
+          title: 'Ma tournée',
+          actions: [LogoutButton()],
+        ),
+        bottomNavigationBar: AppBottomNav(items: [
+          NavItem(icon: Icons.map_outlined, selectedIcon: Icons.map, label: 'Tournée'),
+          NavItem(
+              icon: Icons.calendar_month_outlined,
+              selectedIcon: Icons.calendar_month,
+              label: 'Planning'),
+          NavItem(
+              icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
+        ]),
+        body: Center(
+          child: SingleChildScrollView(
+            child: EmptyState(
+              icon: Icons.map_outlined,
+              title: 'Aucune collecte planifiée',
+              message:
+                  'Vos collectes apparaîtront ici dès que le responsable logistique '
+                  'aura validé une planification (Sprint 3).',
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

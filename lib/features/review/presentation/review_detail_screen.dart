@@ -54,186 +54,220 @@ class _ReviewDetailScreenState extends ConsumerState<ReviewDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(requestProvider(widget.requestId));
+    final r = value.value;
     return Scaffold(
-      appBar: AppBar(title: Text(value.value?.ref ?? 'Demande')),
+      appBar: DetailAppBar(
+        overline: r?.storeName,
+        title: r?.ref ?? 'Demande',
+        trailing: r == null ? null : StatusBadge(r.status),
+      ),
       body: AsyncBody(
         value: value,
         data: (r) => r == null
             ? const Center(child: Text('Demande introuvable.'))
             : _body(r),
       ),
-      bottomNavigationBar: value.value?.status.canBeReviewed == true
-          ? _actions(value.value!)
-          : null,
+      bottomNavigationBar: r?.status.canBeReviewed == true ? _actions(r!) : null,
     );
   }
 
   Widget _body(ReturnRequest r) => ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(r.storeName,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w600)),
-                      ),
-                      StatusBadge(r.status),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text('Créée le ${dateTimeFormat.format(r.createdAt)}',
-                      style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _Stat('Produits', '${r.items.length}'),
-                      const SizedBox(width: 8),
-                      _Stat('Unités', '${r.totalUnits}'),
-                      const SizedBox(width: 8),
-                      _Stat('Colis', '${r.parcels}'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+          Row(
+            children: [
+              Expanded(child: StatTile(label: 'Produits', value: '${r.items.length}')),
+              const SizedBox(width: 8),
+              Expanded(child: StatTile(label: 'Unités', value: '${r.totalUnits}')),
+              const SizedBox(width: 8),
+              Expanded(child: StatTile(label: 'Colis', value: '${r.parcels}')),
+            ],
           ),
+          const SizedBox(height: 8),
+          Text('Créée le ${formatDateTime(r.createdAt)}',
+              style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
           const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: [
-                for (final i in r.items)
-                  ListTile(
-                    title: Text(i.productName,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text([
-                      i.reason.label,
-                      if (i.productRef.isNotEmpty) i.productRef,
-                    ].join(' · ')),
-                    trailing: Text('× ${i.quantity}',
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w600)),
-                  ),
-              ],
-            ),
-          ),
+          _ItemsCard(r.items),
           if (r.comment != null) ...[
             const SizedBox(height: 12),
-            NoteBox('Commentaire du magasin : ${r.comment}'),
+            InfoBox('Commentaire du magasin : ${r.comment}',
+                tone: InfoBoxTone.neutral),
           ],
           const SizedBox(height: 16),
-          if (r.status.canBeReviewed) ...[
-            TextField(
-              key: const Key('review_note'),
+          if (r.status.canBeReviewed)
+            LabeledField(
+              label: 'Remarque au magasin',
+              fieldKey: const Key('review_note'),
               controller: _note,
+              hint: 'Obligatoire en cas de refus ou de correction',
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Remarque au magasin',
-                hintText: 'Obligatoire en cas de refus ou de correction',
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!,
-                  key: const Key('review_error'),
-                  style: const TextStyle(color: AppColors.danger)),
-            ],
-          ] else
-            NoteBox(
-              'Décision déjà prise : ${r.status.label}'
-              '${r.supplierNote != null ? ' — ${r.supplierNote}' : ''}',
-            ),
-          const SizedBox(height: 16),
-          const Text('Historique',
-              style: TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          for (final h in r.history)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Text(
-                '${dateTimeFormat.format(h.at)} · ${h.status.label} · ${h.by}'
-                '${h.note != null ? ' — ${h.note}' : ''}',
-                style: const TextStyle(fontSize: 13, color: AppColors.muted),
-              ),
-            ),
+              error: _error == null
+                  ? null
+                  : Text(_error!,
+                      key: const Key('review_error'),
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.danger)),
+            )
+          else if (r.supplierNote != null)
+            InfoBox('Remarque envoyée : ${r.supplierNote}'),
+          if (r.history.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            const Text('Historique',
+                style: TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+            const SizedBox(height: 10),
+            _Timeline(r.history),
+          ],
         ],
       );
 
-  Widget _actions(ReturnRequest r) => SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: AppColors.border)),
+  Widget _actions(ReturnRequest r) => ActionBar(
+        children: [
+          AppButton(
+            key: const Key('approve'),
+            label: 'Valider la demande',
+            icon: Icons.check,
+            variant: AppButtonVariant.success,
+            onPressed: _saving ? null : () => _decide(r, ReviewDecision.approve),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          const SizedBox(height: 10),
+          Row(
             children: [
-              FilledButton.icon(
-                key: const Key('approve'),
-                style: FilledButton.styleFrom(backgroundColor: AppColors.success),
-                onPressed: _saving ? null : () => _decide(r, ReviewDecision.approve),
-                icon: const Icon(Icons.check),
-                label: const Text('Valider la demande'),
+              Expanded(
+                child: AppButton(
+                  key: const Key('request_correction'),
+                  label: 'Correction',
+                  variant: AppButtonVariant.outline,
+                  onPressed: _saving
+                      ? null
+                      : () => _decide(r, ReviewDecision.requestCorrection),
+                ),
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('request_correction'),
-                      onPressed: _saving
-                          ? null
-                          : () => _decide(r, ReviewDecision.requestCorrection),
-                      child: const Text('Demander correction'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('reject'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.danger,
-                        side: const BorderSide(color: AppColors.danger),
-                      ),
-                      onPressed: _saving ? null : () => _decide(r, ReviewDecision.reject),
-                      child: const Text('Refuser'),
-                    ),
-                  ),
-                ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppButton(
+                  key: const Key('reject'),
+                  label: 'Refuser',
+                  variant: AppButtonVariant.danger,
+                  onPressed: _saving ? null : () => _decide(r, ReviewDecision.reject),
+                ),
               ),
             ],
           ),
+        ],
+      );
+}
+
+class _ItemsCard extends StatelessWidget {
+  const _ItemsCard(this.items);
+  final List<ReturnItem> items;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Column(
+          children: [
+            for (final (i, item) in items.indexed) ...[
+              if (i > 0) const Divider(indent: 16, endIndent: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.productName,
+                              style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.ink)),
+                          const SizedBox(height: 2),
+                          Text(
+                            [
+                              item.reason.label,
+                              if (item.productRef.isNotEmpty) item.productRef,
+                            ].join(' · '),
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.ink3),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text('× ${item.quantity}',
+                        style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink)),
+                  ],
+                ),
+              ),
+            ],
+          ],
         ),
       );
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value);
-  final String label;
-  final String value;
+class _Timeline extends StatelessWidget {
+  const _Timeline(this.history);
+  final List<StatusChange> history;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-              color: AppColors.background, borderRadius: BorderRadius.circular(10)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-              Text(value,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => Column(
+        children: [
+          for (final (i, h) in history.indexed)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 5),
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                              color: statusColors(h.status).foreground,
+                              shape: BoxShape.circle),
+                        ),
+                        if (i < history.length - 1)
+                          Expanded(
+                            child: Container(width: 2, color: AppColors.divider),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(h.status.label,
+                              style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.ink)),
+                          Text('${h.by} · ${formatDateTime(h.at)}',
+                              style: const TextStyle(
+                                  fontSize: 12, color: AppColors.ink3)),
+                          if (h.note != null) ...[
+                            const SizedBox(height: 2),
+                            Text(h.note!,
+                                style: const TextStyle(
+                                    fontSize: 13, color: AppColors.ink2)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       );
 }

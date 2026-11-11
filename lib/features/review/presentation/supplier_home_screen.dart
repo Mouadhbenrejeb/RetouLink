@@ -7,33 +7,81 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../returns/domain/return_request.dart';
 
+enum _SupplierFilter { toReview, approved, all }
+
 /// Espace Fournisseur : demandes à examiner, en attente d'abord (US09).
-class SupplierHomeScreen extends ConsumerWidget {
+class SupplierHomeScreen extends ConsumerStatefulWidget {
   const SupplierHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SupplierHomeScreen> createState() => _SupplierHomeScreenState();
+}
+
+class _SupplierHomeScreenState extends ConsumerState<SupplierHomeScreen> {
+  _SupplierFilter _filter = _SupplierFilter.toReview;
+
+  bool _accepts(ReturnRequest r) => switch (_filter) {
+        _SupplierFilter.toReview => r.status == ReturnStatus.pending,
+        _SupplierFilter.approved => r.status == ReturnStatus.approved,
+        _SupplierFilter.all => true,
+      };
+
+  @override
+  Widget build(BuildContext context) {
     final requests = ref.watch(allRequestsProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Demandes de retour'),
-        actions: const [LogoutButton(), SizedBox(width: 8)],
+      appBar: const BigAppBar(
+        overline: 'Responsable logistique',
+        title: 'Demandes',
+        actions: [
+          SoonIconButton(
+              icon: Icons.search,
+              tooltip: 'Rechercher',
+              message: 'Disponible au Sprint 2'),
+          LogoutButton(),
+        ],
       ),
+      bottomNavigationBar: const AppBottomNav(items: [
+        NavItem(
+            icon: Icons.inbox_outlined, selectedIcon: Icons.inbox, label: 'Demandes'),
+        NavItem(
+            icon: Icons.route_outlined,
+            selectedIcon: Icons.route,
+            label: 'Collectes',
+            unavailableMessage: 'Planification IA : Sprint 2'),
+        NavItem(
+            icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
+      ]),
       body: AsyncBody(
         value: requests,
         data: (list) {
           final pending = list.where((r) => r.status == ReturnStatus.pending).length;
+          final visible = list.where(_accepts).toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              Text(
-                pending == 0
-                    ? 'Aucune demande à examiner.'
-                    : '$pending demande${pending > 1 ? 's' : ''} à examiner',
-                style: const TextStyle(fontSize: 14, color: AppColors.muted),
+              FilterChips<_SupplierFilter>(
+                options: [
+                  ChipOption(_SupplierFilter.toReview, 'À examiner · $pending',
+                      key: const Key('supplier_filter_toReview')),
+                  const ChipOption(_SupplierFilter.approved, 'Validées',
+                      key: Key('supplier_filter_approved')),
+                  const ChipOption(_SupplierFilter.all, 'Toutes',
+                      key: Key('supplier_filter_all')),
+                ],
+                selected: _filter,
+                onSelected: (f) => setState(() => _filter = f),
               ),
               const SizedBox(height: 12),
-              for (final r in list) ...[
+              if (visible.isEmpty)
+                EmptyState(
+                  icon: Icons.inbox_outlined,
+                  title: _filter == _SupplierFilter.toReview
+                      ? 'Aucune demande à examiner'
+                      : 'Aucune demande',
+                  message: 'Les nouvelles demandes des magasins apparaîtront ici.',
+                ),
+              for (final r in visible) ...[
                 _RequestTile(r),
                 const SizedBox(height: 10),
               ],
@@ -56,25 +104,56 @@ class _RequestTile extends StatelessWidget {
           key: Key('request_${r.ref}'),
           onTap: () => context.push('/fournisseur/demande/${r.id}'),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Expanded(
-                      child: Text('${r.ref} · ${r.storeName}',
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w600)),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          borderRadius: BorderRadius.circular(10)),
+                      child: const Icon(Icons.storefront_outlined,
+                          size: 20, color: AppColors.primary),
                     ),
-                    StatusBadge(r.status),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(r.storeName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.ink)),
+                          const SizedBox(height: 2),
+                          Text('${r.ref} · ${formatRelativeDate(r.createdAt)}',
+                              style: const TextStyle(
+                                  fontSize: 12, color: AppColors.ink3)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: AppColors.ink3),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${r.items.length} produit${r.items.length > 1 ? 's' : ''} · '
-                  '${r.totalUnits} unités · ${r.parcels} colis · ${dateFormat.format(r.createdAt)}',
-                  style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(requestSummary(r),
+                            style: const TextStyle(
+                                fontSize: 14, color: AppColors.ink2)),
+                      ),
+                      StatusBadge(r.status),
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -63,66 +63,92 @@ class _CreateUserScreenState extends ConsumerState<CreateUserScreen> {
   Widget build(BuildContext context) {
     final stores = ref.watch(storesProvider).value ?? const <Store>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('Nouveau compte')),
+      appBar: const DetailAppBar(overline: 'Administration', title: 'Nouveau compte'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          TextField(
-            key: const Key('user_name'),
+          LabeledField(
+            label: 'Nom complet',
+            fieldKey: const Key('user_name'),
             controller: _name,
-            decoration: const InputDecoration(labelText: 'Nom complet ou nom du magasin'),
+            hint: 'Ex. Magasin Gabès Centre',
+            icon: Icons.person_outline,
           ),
-          const SizedBox(height: 14),
-          TextField(
-            key: const Key('user_email'),
+          const SizedBox(height: 16),
+          LabeledField(
+            label: 'Adresse e-mail',
+            fieldKey: const Key('user_email'),
             controller: _email,
+            hint: 'nom@entreprise.tn',
+            icon: Icons.mail_outline,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Adresse e-mail'),
           ),
-          const SizedBox(height: 14),
-          TextField(
-            key: const Key('user_password'),
+          const SizedBox(height: 16),
+          LabeledField(
+            label: 'Mot de passe provisoire',
+            fieldKey: const Key('user_password'),
             controller: _password,
-            decoration: const InputDecoration(
-              labelText: 'Mot de passe provisoire',
-              helperText: 'Au moins 6 caractères ; à communiquer à la personne.',
-            ),
+            hint: 'Au moins 6 caractères',
+            icon: Icons.lock_outline,
+            password: true,
           ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<UserRole>(
-            key: const Key('user_role'),
-            initialValue: _role,
-            decoration: const InputDecoration(labelText: 'Rôle'),
-            items: [
-              for (final r in UserRole.values)
-                DropdownMenuItem(value: r, child: Text(r.label)),
-            ],
-            onChanged: (r) => setState(() => _role = r ?? _role),
+          const SizedBox(height: 16),
+          Labeled(
+            label: 'Rôle',
+            child: ChoiceChips<UserRole>(
+              key: const Key('user_role'),
+              options: [
+                for (final r in UserRole.values)
+                  ChipOption(r, r.label, key: Key('user_role_${r.name}')),
+              ],
+              selected: _role,
+              onSelected: (r) => setState(() => _role = r),
+            ),
           ),
           if (_role == UserRole.store) ...[
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              key: const Key('user_store'),
-              initialValue: _storeId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Magasin rattaché'),
-              items: [
-                for (final s in stores)
-                  DropdownMenuItem(value: s.id, child: Text(s.name)),
-              ],
-              onChanged: (id) => setState(() => _storeId = id),
+            const SizedBox(height: 16),
+            Labeled(
+              label: 'Magasin rattaché',
+              child: DropdownButtonFormField<String>(
+                key: const Key('user_store'),
+                initialValue: _storeId,
+                isExpanded: true,
+                hint: const Text('Choisir un magasin',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, color: AppColors.ink3)),
+                borderRadius: BorderRadius.circular(12),
+                decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.storefront_outlined, size: 20)),
+                items: [
+                  for (final s in stores)
+                    DropdownMenuItem(
+                        value: s.id,
+                        child: Text(s.name, style: const TextStyle(fontSize: 15))),
+                ],
+                onChanged: (id) => setState(() => _storeId = id),
+              ),
             ),
           ],
+          const SizedBox(height: 16),
+          const InfoBox(
+            "L'utilisateur pourra changer son mot de passe à la première connexion.",
+            tone: InfoBoxTone.neutral,
+            icon: Icons.info_outline,
+          ),
           if (_errors.isNotEmpty) ...[
             const SizedBox(height: 16),
-            for (final e in _errors)
-              Text('• $e', style: const TextStyle(color: AppColors.danger)),
+            ErrorList(_errors),
           ],
-          const SizedBox(height: 24),
-          FilledButton(
+        ],
+      ),
+      bottomNavigationBar: ActionBar(
+        children: [
+          AppButton(
             key: const Key('create_user'),
-            onPressed: _saving ? null : _submit,
-            child: const Text('Créer le compte'),
+            label: 'Créer le compte',
+            loading: _saving,
+            onPressed: _submit,
           ),
         ],
       ),
