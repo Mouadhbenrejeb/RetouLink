@@ -13,7 +13,7 @@ Les magasins créent leurs demandes de retour, le fournisseur les valide, une IA
 | Nacim Rached | Développeur / UX & tests |
 | Raouf Nafkha | Développeur |
 | Jalila Zagrouba | Développeuse |
-| Shayma (Chaima) Othmeni | Développeuse — compte Jira à ajouter |
+| Shayma (Chaima) Othmeni | Développeuse|
 
 Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de référence : [`docs/backlog.json`](docs/backlog.json). Documentation (cahier des charges, UML, choix techniques) : [`docs/`](docs/).
 
