@@ -1,6 +1,6 @@
 # Protocole de tests utilisateurs — RetouLink
 
-Responsable : Shayma (Chaima) Othmeni — tâche T11. Support testé : prototype interactif Figma (puis l'application au Sprint 1).
+Responsable : Nacim Rached — tâche T11. Support testé : prototype interactif Figma (puis l'application au Sprint 1).
 
 ## 1. Objectifs
 

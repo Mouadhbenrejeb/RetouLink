@@ -1,118 +1,652 @@
 {
   "app": "RetouLink",
   "team": [
-    {"key": "AG", "name": "Abdelkader Guesmi", "role": "Product Owner", "jira": "712020:8993805d-1094-439b-aa05-f3c70ff02c41"},
-    {"key": "MR", "name": "Mouadh Rejeb", "role": "Scrum Master + Développeur", "jira": "712020:a23e79c2-01b9-4d42-9753-7d49791f9fc3"},
-    {"key": "NR", "name": "Nacim Rached", "role": "Développeur", "jira": "712020:fd870175-cab0-420c-9c37-e6132a4b3a22"},
-    {"key": "RN", "name": "Raouf Nafkha", "role": "Développeur", "jira": "712020:2502598a-8c35-41ad-a169-b58461d55474"},
-    {"key": "JZ", "name": "Jalila Zagrouba", "role": "Développeuse", "jira": "712020:4c14cf9f-75ca-4eab-958e-bd26f0b96266"},
-    {"key": "SO", "name": "Shayma (Chaima) Othmeni", "role": "Développeuse / UX & tests", "jira": null, "note": "Compte Jira à ajouter plus tard (e-mail à venir)"}
+    {
+      "key": "AG",
+      "name": "Abdelkader Guesmi",
+      "role": "Product Owner",
+      "jira": "712020:8993805d-1094-439b-aa05-f3c70ff02c41"
+    },
+    {
+      "key": "MR",
+      "name": "Mouadh Rejeb",
+      "role": "Scrum Master + Développeur",
+      "jira": "712020:a23e79c2-01b9-4d42-9753-7d49791f9fc3"
+    },
+    {
+      "key": "NR",
+      "name": "Nacim Rached",
+      "role": "Développeur / UX & tests",
+      "jira": "712020:fd870175-cab0-420c-9c37-e6132a4b3a22"
+    },
+    {
+      "key": "RN",
+      "name": "Raouf Nafkha",
+      "role": "Développeur",
+      "jira": "712020:2502598a-8c35-41ad-a169-b58461d55474"
+    },
+    {
+      "key": "JZ",
+      "name": "Jalila Zagrouba",
+      "role": "Développeuse",
+      "jira": "712020:4c14cf9f-75ca-4eab-958e-bd26f0b96266"
+    },
+    {
+      "key": "SO",
+      "name": "Shayma (Chaima) Othmeni",
+      "role": "Développeuse",
+      "jira": null,
+      "note": "Compte Jira à ajouter plus tard (e-mail à venir)"
+    }
   ],
-  "moscow": {"Must": "Highest", "Should": "High", "Could": "Medium", "Won't": "Low"},
+  "moscow": {
+    "Must": "Highest",
+    "Should": "High",
+    "Could": "Medium",
+    "Won't": "Low"
+  },
   "epics": [
-    {"id": "E0", "title": "Cadrage, conception & gestion de projet"},
-    {"id": "E1", "title": "Authentification & contrôle d'accès"},
-    {"id": "E2", "title": "Gestion des demandes de retour (Magasin)"},
-    {"id": "E3", "title": "Validation des demandes (Fournisseur)"},
-    {"id": "E4", "title": "Planification & affectation par IA"},
-    {"id": "E5", "title": "Suivi des collectes (Chauffeur)"},
-    {"id": "E6", "title": "Administration des comptes & ressources"}
+    {
+      "id": "E0",
+      "title": "Cadrage, conception & gestion de projet"
+    },
+    {
+      "id": "E1",
+      "title": "Authentification & contrôle d'accès"
+    },
+    {
+      "id": "E2",
+      "title": "Gestion des demandes de retour (Magasin)"
+    },
+    {
+      "id": "E3",
+      "title": "Validation des demandes (Fournisseur)"
+    },
+    {
+      "id": "E4",
+      "title": "Planification & affectation par IA"
+    },
+    {
+      "id": "E5",
+      "title": "Suivi des collectes (Chauffeur)"
+    },
+    {
+      "id": "E6",
+      "title": "Administration des comptes & ressources"
+    }
   ],
   "sprints": [
-    {"id": "S0", "name": "Sprint 0 – Cadrage & conception", "start": "2026-10-08", "end": "2026-10-29", "goal": "Valider l'idée, le cahier des charges, le backlog, la conception UML et le prototype."},
-    {"id": "S1", "name": "Sprint 1 – Must Have", "start": "2026-10-29", "end": "2026-11-12", "goal": "Un magasin crée une demande de retour, le fournisseur la valide/refuse/demande correction, l'admin crée les comptes ; accès par rôle."},
-    {"id": "S2", "name": "Sprint 2 – Should Have & IA", "start": "2026-11-12", "end": "2026-11-26", "goal": "Regrouper les demandes validées et générer/vérifier la proposition IA (date, chauffeur, véhicule, trajet sur carte)."},
-    {"id": "S3", "name": "Sprint 3 – Chauffeur, stabilisation & packaging", "start": "2026-11-26", "end": "2026-12-10", "goal": "Suivi des collectes par le chauffeur, notifications, recette, optimisation et livraison."}
+    {
+      "id": "S0",
+      "name": "Sprint 0 – Cadrage & conception",
+      "start": "2026-10-08",
+      "end": "2026-10-29",
+      "goal": "Valider l'idée, le cahier des charges, le backlog, la conception UML et le prototype."
+    },
+    {
+      "id": "S1",
+      "name": "Sprint 1 – Must Have",
+      "start": "2026-10-29",
+      "end": "2026-11-12",
+      "goal": "Un magasin crée une demande de retour, le fournisseur la valide/refuse/demande correction, l'admin crée les comptes ; accès par rôle."
+    },
+    {
+      "id": "S2",
+      "name": "Sprint 2 – Should Have & IA",
+      "start": "2026-11-12",
+      "end": "2026-11-26",
+      "goal": "Regrouper les demandes validées et générer/vérifier la proposition IA (date, chauffeur, véhicule, trajet sur carte)."
+    },
+    {
+      "id": "S3",
+      "name": "Sprint 3 – Chauffeur, stabilisation & packaging",
+      "start": "2026-11-26",
+      "end": "2026-12-10",
+      "goal": "Suivi des collectes par le chauffeur, notifications, recette, optimisation et livraison."
+    }
   ],
   "items": [
-    {"id": "T01", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "MR", "moscow": "Must", "points": 1, "done": true, "title": "Créer l'espace Jira RetouLink et inviter l'équipe"},
-    {"id": "T02", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "AG", "moscow": "Must", "points": 1, "done": true, "title": "Attribuer les rôles Scrum (PO, Scrum Master, Dev Team)"},
-    {"id": "T03", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "AG", "moscow": "Must", "points": 2, "done": true, "title": "Brainstorming et pitch de l'idée du projet"},
-    {"id": "T04", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "AG", "moscow": "Must", "points": 3, "done": true, "title": "Rédiger le cahier des charges (problématique, personas, exigences, solution)"},
-    {"id": "T05", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "AG", "moscow": "Must", "points": 2, "done": true, "title": "Rédiger les user stories et les prioriser (MoSCoW)"},
-    {"id": "T06", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "MR", "moscow": "Must", "points": 2, "done": true, "title": "Planning des sprints et Sprint Backlog dans Jira"},
-    {"id": "T07", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "MR", "moscow": "Must", "points": 1, "done": true, "title": "Initialiser le dépôt Git (branches main/develop, conventions de commit)"},
-    {"id": "T08", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "NR", "moscow": "Must", "points": 3, "done": true, "title": "Diagrammes UML : cas d'utilisation, classes, séquences, activités, états"},
-    {"id": "T09", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "RN", "moscow": "Must", "points": 2, "done": true, "title": "Choix technologiques et architecture (Flutter, Firebase, CARTO, Gemini)"},
-    {"id": "T10", "type": "Tâche", "epic": "E0", "sprint": "S0", "assignee": "JZ", "moscow": "Must", "points": 5, "done": true, "title": "Maquettes haute fidélité des écrans (7 écrans, 4 rôles)"},
-    {"id": "T11", "type": "Tâche", "epic": "E0", "sprint": "S1", "carriedOverFrom": "S0", "assignee": "SO", "moscow": "Should", "points": 3, "done": false, "title": "Prototype interactif Figma et tests utilisateurs (5 testeurs)"},
-
-    {"id": "US01", "type": "Story", "epic": "E1", "sprint": "S1", "assignee": "NR", "moscow": "Must", "points": 3, "title": "Connexion par e-mail et mot de passe",
-     "story": "En tant qu'utilisateur, je veux me connecter avec mon e-mail et mon mot de passe afin d'accéder à mon espace.",
-     "criteria": ["Un e-mail ou un mot de passe invalide affiche un message clair", "Un compte désactivé ne peut pas se connecter", "La session reste ouverte au redémarrage de l'application"]},
-    {"id": "US02", "type": "Story", "epic": "E1", "sprint": "S1", "assignee": "NR", "moscow": "Must", "points": 3, "title": "Redirection vers l'espace selon le rôle",
-     "story": "En tant qu'utilisateur connecté, je veux arriver directement dans l'espace de mon rôle (Magasin, Fournisseur, Chauffeur, Admin) afin de ne voir que ce qui me concerne.",
-     "criteria": ["Chaque rôle a sa page d'accueil", "Un utilisateur ne peut pas ouvrir les écrans d'un autre rôle", "Les règles Firestore refusent l'accès aux données d'un autre rôle"]},
-    {"id": "US03", "type": "Story", "epic": "E1", "sprint": "S1", "assignee": "NR", "moscow": "Must", "points": 1, "title": "Déconnexion",
-     "story": "En tant qu'utilisateur, je veux me déconnecter afin de protéger mon compte sur un appareil partagé.",
-     "criteria": ["Le bouton de déconnexion ramène à l'écran de connexion", "Les écrans protégés ne sont plus accessibles après déconnexion"]},
-    {"id": "US05", "type": "Story", "epic": "E2", "sprint": "S1", "assignee": "JZ", "moscow": "Must", "points": 5, "title": "Créer une demande de retour",
-     "story": "En tant que magasin, je veux créer une demande de retour avec les produits, les quantités et le motif afin de renvoyer la marchandise au fournisseur.",
-     "criteria": ["Le magasin et la date de création sont remplis automatiquement", "Au moins un produit avec une quantité > 0 et un motif est obligatoire", "Le nombre de colis estimé est saisi", "La demande est enregistrée avec le statut « En attente » et une référence RET-XXXX"]},
-    {"id": "US06", "type": "Story", "epic": "E2", "sprint": "S1", "assignee": "JZ", "moscow": "Must", "points": 3, "title": "Consulter mes demandes et leur statut",
-     "story": "En tant que magasin, je veux voir la liste de mes demandes et leur statut afin de suivre leur avancement.",
-     "criteria": ["La liste est triée de la plus récente à la plus ancienne", "Le statut est affiché avec un badge de couleur", "La remarque du fournisseur est visible quand une correction est demandée", "La liste se met à jour en temps réel"]},
-    {"id": "US09", "type": "Story", "epic": "E3", "sprint": "S1", "assignee": "RN", "moscow": "Must", "points": 3, "title": "Consulter les demandes à examiner",
-     "story": "En tant que fournisseur, je veux voir les demandes en attente et leur détail afin de les examiner.",
-     "criteria": ["Les demandes « En attente » apparaissent en premier", "Le détail montre le magasin, la date, les produits, quantités, motifs et colis"]},
-    {"id": "US10", "type": "Story", "epic": "E3", "sprint": "S1", "assignee": "RN", "moscow": "Must", "points": 5, "title": "Valider, refuser ou demander une correction",
-     "story": "En tant que fournisseur, je veux valider, refuser ou demander la correction d'une demande afin de décider quels retours seront collectés.",
-     "criteria": ["Une remarque est obligatoire pour un refus ou une correction", "Le statut passe à « Validée », « Refusée » ou « À corriger »", "Seule une demande « En attente » peut être examinée", "Le changement est enregistré dans l'historique de la demande"]},
-    {"id": "US19", "type": "Story", "epic": "E6", "sprint": "S1", "assignee": "MR", "moscow": "Must", "points": 5, "title": "Créer un compte utilisateur avec un rôle",
-     "story": "En tant qu'administrateur, je veux créer un compte et lui attribuer un rôle afin que chaque acteur accède à son espace.",
-     "criteria": ["Nom, e-mail, mot de passe provisoire et rôle sont obligatoires", "Un compte Magasin est lié à un magasin", "Le nouvel utilisateur apparaît dans la liste des utilisateurs"]},
-    {"id": "T12", "type": "Tâche", "epic": "E0", "sprint": "S1", "assignee": "MR", "moscow": "Must", "points": 2, "title": "Initialiser le projet Flutter et l'architecture (features, données, routage)"},
-    {"id": "T13", "type": "Tâche", "epic": "E1", "sprint": "S1", "assignee": "NR", "moscow": "Must", "points": 3, "title": "Configurer Firebase (Auth, Firestore) et écrire les règles de sécurité"},
-    {"id": "T14", "type": "Tâche", "epic": "E0", "sprint": "S1", "assignee": "AG", "moscow": "Must", "points": 2, "title": "Définir le modèle de données Firestore et les données de démo"},
-    {"id": "T15", "type": "Tâche", "epic": "E0", "sprint": "S1", "assignee": "SO", "moscow": "Must", "points": 3, "title": "Tests unitaires et tests de widgets du Sprint 1"},
-    {"id": "T16", "type": "Tâche", "epic": "E0", "sprint": "S1", "assignee": "AG", "moscow": "Must", "points": 1, "title": "Préparer la démo du Sprint 1 (Sprint Review du 12/11)"},
-
-    {"id": "US04", "type": "Story", "epic": "E1", "sprint": "S2", "assignee": "NR", "moscow": "Should", "points": 2, "title": "Réinitialiser mon mot de passe",
-     "story": "En tant qu'utilisateur, je veux recevoir un lien de réinitialisation afin de récupérer l'accès à mon compte.",
-     "criteria": ["Un e-mail de réinitialisation est envoyé par Firebase Auth", "Un message confirme l'envoi sans révéler si le compte existe"]},
-    {"id": "US07", "type": "Story", "epic": "E2", "sprint": "S2", "assignee": "JZ", "moscow": "Should", "points": 3, "title": "Corriger une demande renvoyée",
-     "story": "En tant que magasin, je veux modifier une demande « À corriger » puis la renvoyer afin qu'elle soit réexaminée.",
-     "criteria": ["Seules les demandes « À corriger » sont modifiables", "Après envoi, le statut redevient « En attente »"]},
-    {"id": "US08", "type": "Story", "epic": "E2", "sprint": "S2", "assignee": "SO", "moscow": "Should", "points": 2, "title": "Voir le détail et l'historique d'une demande",
-     "story": "En tant que magasin, je veux voir le détail et l'historique d'une demande afin de comprendre chaque décision.",
-     "criteria": ["Chaque changement de statut affiche sa date, son auteur et sa remarque"]},
-    {"id": "US12", "type": "Story", "epic": "E4", "sprint": "S2", "assignee": "RN", "moscow": "Should", "points": 5, "title": "Regrouper les demandes validées en collectes à planifier",
-     "story": "En tant que responsable logistique, je veux voir les demandes validées regroupées par zone afin de préparer les collectes.",
-     "criteria": ["Les demandes validées non planifiées sont listées par zone géographique", "Le total de colis par groupe est affiché"]},
-    {"id": "US13", "type": "Story", "epic": "E4", "sprint": "S2", "assignee": "MR", "moscow": "Should", "points": 8, "title": "Générer une proposition de planification par IA",
-     "story": "En tant que responsable logistique, je veux que l'IA (Gemini 2.5 Flash) propose une date de collecte, un chauffeur, un véhicule et l'ordre des arrêts afin de réduire les trajets et remplir les véhicules.",
-     "criteria": ["L'appel IA passe par une Cloud Function (clé API jamais dans l'application)", "La proposition respecte la capacité du véhicule et la disponibilité du chauffeur", "La réponse de l'IA est validée (format JSON) avant affichage", "Le taux de remplissage estimé est affiché"]},
-    {"id": "US14", "type": "Story", "epic": "E4", "sprint": "S2", "assignee": "JZ", "moscow": "Should", "points": 5, "title": "Afficher le trajet sur une carte CARTO",
-     "story": "En tant que responsable logistique, je veux voir le trajet et les arrêts sur une carte afin de vérifier la proposition.",
-     "criteria": ["Fond de carte CARTO, dépôt et magasins numérotés", "Distance et durée totales affichées"]},
-    {"id": "US15", "type": "Story", "epic": "E4", "sprint": "S2", "assignee": "RN", "moscow": "Should", "points": 5, "title": "Accepter, modifier ou refuser la proposition IA",
-     "story": "En tant que responsable logistique, je veux accepter, modifier ou refuser la proposition de l'IA afin de garder la décision finale.",
-     "criteria": ["Accepter crée la collecte et passe les demandes à « Planifiée »", "Modifier permet de changer date, chauffeur, véhicule et ordre des arrêts", "Refuser renvoie les demandes dans la liste à planifier"]},
-    {"id": "US20", "type": "Story", "epic": "E6", "sprint": "S2", "assignee": "MR", "moscow": "Should", "points": 3, "title": "Modifier le rôle ou désactiver un compte",
-     "story": "En tant qu'administrateur, je veux modifier le rôle d'un compte ou le désactiver afin de gérer les départs et changements de poste.",
-     "criteria": ["Un compte désactivé ne peut plus se connecter", "L'administrateur ne peut pas se désactiver lui-même"]},
-    {"id": "US21", "type": "Story", "epic": "E6", "sprint": "S2", "assignee": "AG", "moscow": "Should", "points": 3, "title": "Gérer les véhicules, chauffeurs et adresses des magasins",
-     "story": "En tant qu'administrateur, je veux enregistrer les véhicules (capacité en colis), les chauffeurs et la position des magasins afin que l'IA dispose des données de planification.",
-     "criteria": ["Un véhicule a une immatriculation et une capacité", "Un magasin a une adresse et des coordonnées GPS"]},
-
-    {"id": "US16", "type": "Story", "epic": "E5", "sprint": "S3", "assignee": "NR", "moscow": "Should", "points": 3, "title": "Consulter mes collectes attribuées",
-     "story": "En tant que chauffeur, je veux voir mes collectes du jour avec l'itinéraire sur la carte afin d'organiser ma tournée.",
-     "criteria": ["Les arrêts sont affichés dans l'ordre avec l'heure prévue", "Le trajet est visible sur la carte CARTO"]},
-    {"id": "US17", "type": "Story", "epic": "E5", "sprint": "S3", "assignee": "JZ", "moscow": "Should", "points": 3, "title": "Mettre à jour le statut d'une collecte",
-     "story": "En tant que chauffeur, je veux indiquer « Arrivé », « Collecté » ou « Problème » à chaque arrêt afin que tous suivent l'avancement en temps réel.",
-     "criteria": ["Le magasin et le fournisseur voient le nouveau statut immédiatement", "Un problème exige un commentaire"]},
-    {"id": "US18", "type": "Story", "epic": "E5", "sprint": "S3", "assignee": "RN", "moscow": "Could", "points": 5, "title": "Notifications push des changements de statut",
-     "story": "En tant qu'utilisateur, je veux être notifié quand une demande ou une collecte change de statut afin de réagir rapidement.",
-     "criteria": ["Notification via Firebase Cloud Messaging", "Chaque rôle ne reçoit que les notifications qui le concernent"]},
-    {"id": "US11", "type": "Story", "epic": "E3", "sprint": "S3", "assignee": "SO", "moscow": "Could", "points": 2, "title": "Filtrer les demandes par statut et magasin",
-     "story": "En tant que fournisseur, je veux filtrer les demandes par statut et par magasin afin de trouver rapidement une demande.",
-     "criteria": ["Filtres combinables", "Le nombre de résultats est affiché"]},
-    {"id": "T17", "type": "Tâche", "epic": "E0", "sprint": "S3", "assignee": "SO", "moscow": "Should", "points": 3, "title": "Recette complète et correction des anomalies"},
-    {"id": "T18", "type": "Tâche", "epic": "E0", "sprint": "S3", "assignee": "MR", "moscow": "Should", "points": 2, "title": "Packaging : APK de démonstration et guide d'installation"},
-    {"id": "T19", "type": "Tâche", "epic": "E0", "sprint": "S3", "assignee": "AG", "moscow": "Must", "points": 2, "title": "Préparer la soutenance et la démonstration finale"},
-
-    {"id": "US22", "type": "Story", "epic": "E6", "sprint": null, "assignee": null, "moscow": "Won't", "points": 5, "title": "Tableau de bord statistique des retours",
-     "story": "En tant que fournisseur, je veux un tableau de bord (volumes, motifs, taux de remplissage) afin d'analyser les retours.",
-     "criteria": ["Hors périmètre de cette version"]}
+    {
+      "id": "T01",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "MR",
+      "moscow": "Must",
+      "points": 1,
+      "done": true,
+      "title": "Créer l'espace Jira RetouLink et inviter l'équipe"
+    },
+    {
+      "id": "T02",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "AG",
+      "moscow": "Must",
+      "points": 1,
+      "done": true,
+      "title": "Attribuer les rôles Scrum (PO, Scrum Master, Dev Team)"
+    },
+    {
+      "id": "T03",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "AG",
+      "moscow": "Must",
+      "points": 2,
+      "done": true,
+      "title": "Brainstorming et pitch de l'idée du projet"
+    },
+    {
+      "id": "T04",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "AG",
+      "moscow": "Must",
+      "points": 3,
+      "done": true,
+      "title": "Rédiger le cahier des charges (problématique, personas, exigences, solution)"
+    },
+    {
+      "id": "T05",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "AG",
+      "moscow": "Must",
+      "points": 2,
+      "done": true,
+      "title": "Rédiger les user stories et les prioriser (MoSCoW)"
+    },
+    {
+      "id": "T06",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "MR",
+      "moscow": "Must",
+      "points": 2,
+      "done": true,
+      "title": "Planning des sprints et Sprint Backlog dans Jira"
+    },
+    {
+      "id": "T07",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "MR",
+      "moscow": "Must",
+      "points": 1,
+      "done": true,
+      "title": "Initialiser le dépôt Git (branches main/develop, conventions de commit)"
+    },
+    {
+      "id": "T08",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "SO",
+      "moscow": "Must",
+      "points": 3,
+      "done": true,
+      "title": "Diagrammes UML : cas d'utilisation, classes, séquences, activités, états"
+    },
+    {
+      "id": "T09",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "RN",
+      "moscow": "Must",
+      "points": 2,
+      "done": true,
+      "title": "Choix technologiques et architecture (Flutter, Firebase, CARTO, Gemini)"
+    },
+    {
+      "id": "T10",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S0",
+      "assignee": "JZ",
+      "moscow": "Must",
+      "points": 5,
+      "done": true,
+      "title": "Maquettes haute fidélité des écrans (7 écrans, 4 rôles)"
+    },
+    {
+      "id": "T11",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S1",
+      "carriedOverFrom": "S0",
+      "assignee": "NR",
+      "moscow": "Should",
+      "points": 3,
+      "done": false,
+      "title": "Prototype interactif Figma et tests utilisateurs (5 testeurs)"
+    },
+    {
+      "id": "US01",
+      "type": "Story",
+      "epic": "E1",
+      "sprint": "S1",
+      "assignee": "SO",
+      "moscow": "Must",
+      "points": 3,
+      "title": "Connexion par e-mail et mot de passe",
+      "story": "En tant qu'utilisateur, je veux me connecter avec mon e-mail et mon mot de passe afin d'accéder à mon espace.",
+      "criteria": [
+        "Un e-mail ou un mot de passe invalide affiche un message clair",
+        "Un compte désactivé ne peut pas se connecter",
+        "La session reste ouverte au redémarrage de l'application"
+      ]
+    },
+    {
+      "id": "US02",
+      "type": "Story",
+      "epic": "E1",
+      "sprint": "S1",
+      "assignee": "SO",
+      "moscow": "Must",
+      "points": 3,
+      "title": "Redirection vers l'espace selon le rôle",
+      "story": "En tant qu'utilisateur connecté, je veux arriver directement dans l'espace de mon rôle (Magasin, Fournisseur, Chauffeur, Admin) afin de ne voir que ce qui me concerne.",
+      "criteria": [
+        "Chaque rôle a sa page d'accueil",
+        "Un utilisateur ne peut pas ouvrir les écrans d'un autre rôle",
+        "Les règles Firestore refusent l'accès aux données d'un autre rôle"
+      ]
+    },
+    {
+      "id": "US03",
+      "type": "Story",
+      "epic": "E1",
+      "sprint": "S1",
+      "assignee": "SO",
+      "moscow": "Must",
+      "points": 1,
+      "title": "Déconnexion",
+      "story": "En tant qu'utilisateur, je veux me déconnecter afin de protéger mon compte sur un appareil partagé.",
+      "criteria": [
+        "Le bouton de déconnexion ramène à l'écran de connexion",
+        "Les écrans protégés ne sont plus accessibles après déconnexion"
+      ]
+    },
+    {
+      "id": "US05",
+      "type": "Story",
+      "epic": "E2",
+      "sprint": "S1",
+      "assignee": "JZ",
+      "moscow": "Must",
+      "points": 5,
+      "title": "Créer une demande de retour",
+      "story": "En tant que magasin, je veux créer une demande de retour avec les produits, les quantités et le motif afin de renvoyer la marchandise au fournisseur.",
+      "criteria": [
+        "Le magasin et la date de création sont remplis automatiquement",
+        "Au moins un produit avec une quantité > 0 et un motif est obligatoire",
+        "Le nombre de colis estimé est saisi",
+        "La demande est enregistrée avec le statut « En attente » et une référence RET-XXXX"
+      ]
+    },
+    {
+      "id": "US06",
+      "type": "Story",
+      "epic": "E2",
+      "sprint": "S1",
+      "assignee": "JZ",
+      "moscow": "Must",
+      "points": 3,
+      "title": "Consulter mes demandes et leur statut",
+      "story": "En tant que magasin, je veux voir la liste de mes demandes et leur statut afin de suivre leur avancement.",
+      "criteria": [
+        "La liste est triée de la plus récente à la plus ancienne",
+        "Le statut est affiché avec un badge de couleur",
+        "La remarque du fournisseur est visible quand une correction est demandée",
+        "La liste se met à jour en temps réel"
+      ]
+    },
+    {
+      "id": "US09",
+      "type": "Story",
+      "epic": "E3",
+      "sprint": "S1",
+      "assignee": "RN",
+      "moscow": "Must",
+      "points": 3,
+      "title": "Consulter les demandes à examiner",
+      "story": "En tant que fournisseur, je veux voir les demandes en attente et leur détail afin de les examiner.",
+      "criteria": [
+        "Les demandes « En attente » apparaissent en premier",
+        "Le détail montre le magasin, la date, les produits, quantités, motifs et colis"
+      ]
+    },
+    {
+      "id": "US10",
+      "type": "Story",
+      "epic": "E3",
+      "sprint": "S1",
+      "assignee": "RN",
+      "moscow": "Must",
+      "points": 5,
+      "title": "Valider, refuser ou demander une correction",
+      "story": "En tant que fournisseur, je veux valider, refuser ou demander la correction d'une demande afin de décider quels retours seront collectés.",
+      "criteria": [
+        "Une remarque est obligatoire pour un refus ou une correction",
+        "Le statut passe à « Validée », « Refusée » ou « À corriger »",
+        "Seule une demande « En attente » peut être examinée",
+        "Le changement est enregistré dans l'historique de la demande"
+      ]
+    },
+    {
+      "id": "US19",
+      "type": "Story",
+      "epic": "E6",
+      "sprint": "S1",
+      "assignee": "MR",
+      "moscow": "Must",
+      "points": 5,
+      "title": "Créer un compte utilisateur avec un rôle",
+      "story": "En tant qu'administrateur, je veux créer un compte et lui attribuer un rôle afin que chaque acteur accède à son espace.",
+      "criteria": [
+        "Nom, e-mail, mot de passe provisoire et rôle sont obligatoires",
+        "Un compte Magasin est lié à un magasin",
+        "Le nouvel utilisateur apparaît dans la liste des utilisateurs"
+      ]
+    },
+    {
+      "id": "T12",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S1",
+      "assignee": "MR",
+      "moscow": "Must",
+      "points": 2,
+      "title": "Initialiser le projet Flutter et l'architecture (features, données, routage)"
+    },
+    {
+      "id": "T13",
+      "type": "Tâche",
+      "epic": "E1",
+      "sprint": "S1",
+      "assignee": "SO",
+      "moscow": "Must",
+      "points": 3,
+      "title": "Configurer Firebase (Auth, Firestore) et écrire les règles de sécurité"
+    },
+    {
+      "id": "T14",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S1",
+      "assignee": "AG",
+      "moscow": "Must",
+      "points": 2,
+      "title": "Définir le modèle de données Firestore et les données de démo"
+    },
+    {
+      "id": "T15",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S1",
+      "assignee": "NR",
+      "moscow": "Must",
+      "points": 3,
+      "title": "Tests unitaires et tests de widgets du Sprint 1"
+    },
+    {
+      "id": "T16",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S1",
+      "assignee": "AG",
+      "moscow": "Must",
+      "points": 1,
+      "title": "Préparer la démo du Sprint 1 (Sprint Review du 12/11)"
+    },
+    {
+      "id": "US04",
+      "type": "Story",
+      "epic": "E1",
+      "sprint": "S2",
+      "assignee": "SO",
+      "moscow": "Should",
+      "points": 2,
+      "title": "Réinitialiser mon mot de passe",
+      "story": "En tant qu'utilisateur, je veux recevoir un lien de réinitialisation afin de récupérer l'accès à mon compte.",
+      "criteria": [
+        "Un e-mail de réinitialisation est envoyé par Firebase Auth",
+        "Un message confirme l'envoi sans révéler si le compte existe"
+      ]
+    },
+    {
+      "id": "US07",
+      "type": "Story",
+      "epic": "E2",
+      "sprint": "S2",
+      "assignee": "JZ",
+      "moscow": "Should",
+      "points": 3,
+      "title": "Corriger une demande renvoyée",
+      "story": "En tant que magasin, je veux modifier une demande « À corriger » puis la renvoyer afin qu'elle soit réexaminée.",
+      "criteria": [
+        "Seules les demandes « À corriger » sont modifiables",
+        "Après envoi, le statut redevient « En attente »"
+      ]
+    },
+    {
+      "id": "US08",
+      "type": "Story",
+      "epic": "E2",
+      "sprint": "S2",
+      "assignee": "NR",
+      "moscow": "Should",
+      "points": 2,
+      "title": "Voir le détail et l'historique d'une demande",
+      "story": "En tant que magasin, je veux voir le détail et l'historique d'une demande afin de comprendre chaque décision.",
+      "criteria": [
+        "Chaque changement de statut affiche sa date, son auteur et sa remarque"
+      ]
+    },
+    {
+      "id": "US12",
+      "type": "Story",
+      "epic": "E4",
+      "sprint": "S2",
+      "assignee": "RN",
+      "moscow": "Should",
+      "points": 5,
+      "title": "Regrouper les demandes validées en collectes à planifier",
+      "story": "En tant que responsable logistique, je veux voir les demandes validées regroupées par zone afin de préparer les collectes.",
+      "criteria": [
+        "Les demandes validées non planifiées sont listées par zone géographique",
+        "Le total de colis par groupe est affiché"
+      ]
+    },
+    {
+      "id": "US13",
+      "type": "Story",
+      "epic": "E4",
+      "sprint": "S2",
+      "assignee": "MR",
+      "moscow": "Should",
+      "points": 8,
+      "title": "Générer une proposition de planification par IA",
+      "story": "En tant que responsable logistique, je veux que l'IA (Gemini 2.5 Flash) propose une date de collecte, un chauffeur, un véhicule et l'ordre des arrêts afin de réduire les trajets et remplir les véhicules.",
+      "criteria": [
+        "L'appel IA passe par une Cloud Function (clé API jamais dans l'application)",
+        "La proposition respecte la capacité du véhicule et la disponibilité du chauffeur",
+        "La réponse de l'IA est validée (format JSON) avant affichage",
+        "Le taux de remplissage estimé est affiché"
+      ]
+    },
+    {
+      "id": "US14",
+      "type": "Story",
+      "epic": "E4",
+      "sprint": "S2",
+      "assignee": "JZ",
+      "moscow": "Should",
+      "points": 5,
+      "title": "Afficher le trajet sur une carte CARTO",
+      "story": "En tant que responsable logistique, je veux voir le trajet et les arrêts sur une carte afin de vérifier la proposition.",
+      "criteria": [
+        "Fond de carte CARTO, dépôt et magasins numérotés",
+        "Distance et durée totales affichées"
+      ]
+    },
+    {
+      "id": "US15",
+      "type": "Story",
+      "epic": "E4",
+      "sprint": "S2",
+      "assignee": "RN",
+      "moscow": "Should",
+      "points": 5,
+      "title": "Accepter, modifier ou refuser la proposition IA",
+      "story": "En tant que responsable logistique, je veux accepter, modifier ou refuser la proposition de l'IA afin de garder la décision finale.",
+      "criteria": [
+        "Accepter crée la collecte et passe les demandes à « Planifiée »",
+        "Modifier permet de changer date, chauffeur, véhicule et ordre des arrêts",
+        "Refuser renvoie les demandes dans la liste à planifier"
+      ]
+    },
+    {
+      "id": "US20",
+      "type": "Story",
+      "epic": "E6",
+      "sprint": "S2",
+      "assignee": "MR",
+      "moscow": "Should",
+      "points": 3,
+      "title": "Modifier le rôle ou désactiver un compte",
+      "story": "En tant qu'administrateur, je veux modifier le rôle d'un compte ou le désactiver afin de gérer les départs et changements de poste.",
+      "criteria": [
+        "Un compte désactivé ne peut plus se connecter",
+        "L'administrateur ne peut pas se désactiver lui-même"
+      ]
+    },
+    {
+      "id": "US21",
+      "type": "Story",
+      "epic": "E6",
+      "sprint": "S2",
+      "assignee": "AG",
+      "moscow": "Should",
+      "points": 3,
+      "title": "Gérer les véhicules, chauffeurs et adresses des magasins",
+      "story": "En tant qu'administrateur, je veux enregistrer les véhicules (capacité en colis), les chauffeurs et la position des magasins afin que l'IA dispose des données de planification.",
+      "criteria": [
+        "Un véhicule a une immatriculation et une capacité",
+        "Un magasin a une adresse et des coordonnées GPS"
+      ]
+    },
+    {
+      "id": "US16",
+      "type": "Story",
+      "epic": "E5",
+      "sprint": "S3",
+      "assignee": "SO",
+      "moscow": "Should",
+      "points": 3,
+      "title": "Consulter mes collectes attribuées",
+      "story": "En tant que chauffeur, je veux voir mes collectes du jour avec l'itinéraire sur la carte afin d'organiser ma tournée.",
+      "criteria": [
+        "Les arrêts sont affichés dans l'ordre avec l'heure prévue",
+        "Le trajet est visible sur la carte CARTO"
+      ]
+    },
+    {
+      "id": "US17",
+      "type": "Story",
+      "epic": "E5",
+      "sprint": "S3",
+      "assignee": "JZ",
+      "moscow": "Should",
+      "points": 3,
+      "title": "Mettre à jour le statut d'une collecte",
+      "story": "En tant que chauffeur, je veux indiquer « Arrivé », « Collecté » ou « Problème » à chaque arrêt afin que tous suivent l'avancement en temps réel.",
+      "criteria": [
+        "Le magasin et le fournisseur voient le nouveau statut immédiatement",
+        "Un problème exige un commentaire"
+      ]
+    },
+    {
+      "id": "US18",
+      "type": "Story",
+      "epic": "E5",
+      "sprint": "S3",
+      "assignee": "RN",
+      "moscow": "Could",
+      "points": 5,
+      "title": "Notifications push des changements de statut",
+      "story": "En tant qu'utilisateur, je veux être notifié quand une demande ou une collecte change de statut afin de réagir rapidement.",
+      "criteria": [
+        "Notification via Firebase Cloud Messaging",
+        "Chaque rôle ne reçoit que les notifications qui le concernent"
+      ]
+    },
+    {
+      "id": "US11",
+      "type": "Story",
+      "epic": "E3",
+      "sprint": "S3",
+      "assignee": "NR",
+      "moscow": "Could",
+      "points": 2,
+      "title": "Filtrer les demandes par statut et magasin",
+      "story": "En tant que fournisseur, je veux filtrer les demandes par statut et par magasin afin de trouver rapidement une demande.",
+      "criteria": [
+        "Filtres combinables",
+        "Le nombre de résultats est affiché"
+      ]
+    },
+    {
+      "id": "T17",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S3",
+      "assignee": "NR",
+      "moscow": "Should",
+      "points": 3,
+      "title": "Recette complète et correction des anomalies"
+    },
+    {
+      "id": "T18",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S3",
+      "assignee": "MR",
+      "moscow": "Should",
+      "points": 2,
+      "title": "Packaging : APK de démonstration et guide d'installation"
+    },
+    {
+      "id": "T19",
+      "type": "Tâche",
+      "epic": "E0",
+      "sprint": "S3",
+      "assignee": "AG",
+      "moscow": "Must",
+      "points": 2,
+      "title": "Préparer la soutenance et la démonstration finale"
+    },
+    {
+      "id": "US22",
+      "type": "Story",
+      "epic": "E6",
+      "sprint": null,
+      "assignee": null,
+      "moscow": "Won't",
+      "points": 5,
+      "title": "Tableau de bord statistique des retours",
+      "story": "En tant que fournisseur, je veux un tableau de bord (volumes, motifs, taux de remplissage) afin d'analyser les retours.",
+      "criteria": [
+        "Hors périmètre de cette version"
+      ]
+    }
   ]
 }

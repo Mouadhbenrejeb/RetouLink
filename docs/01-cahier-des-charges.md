@@ -181,7 +181,7 @@ Pour que la planification soit réellement utile, les données suivantes doivent
 |---|---|
 | Abdelkader Guesmi | Product Owner |
 | Mouadh Rejeb | Scrum Master + Développeur |
-| Nacim Rached | Développeur |
+| Nacim Rached | Développeur / UX & tests |
 | Raouf Nafkha | Développeur |
 | Jalila Zagrouba | Développeuse |
-| Shayma (Chaima) Othmeni | Développeuse / UX & tests — *compte Jira à ajouter (e-mail à venir)* |
+| Shayma (Chaima) Othmeni | Développeuse — *compte Jira à ajouter (e-mail à venir)* |

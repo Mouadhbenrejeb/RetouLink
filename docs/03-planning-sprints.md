@@ -22,23 +22,23 @@
 ## 2. Sprint backlogs
 
 ### Sprint 0 — 22 points (T11 reporté au Sprint 1)
-T01 Espace Jira (Mouadh) · T02 Rôles Scrum (Abdelkader) · T03 Pitch (Abdelkader) · T04 Cahier des charges (Abdelkader) · T05 User stories MoSCoW (Abdelkader) · T06 Planning Jira (Mouadh) · T07 Dépôt Git (Mouadh) · T08 UML (Nacim) · T09 Choix techniques (Raouf) · T10 Maquettes haute fidélité (Jalila). T11 (prototype Figma & tests utilisateurs, Shayma) est reporté au Sprint 1.
+T01 Espace Jira (Mouadh) · T02 Rôles Scrum (Abdelkader) · T03 Pitch (Abdelkader) · T04 Cahier des charges (Abdelkader) · T05 User stories MoSCoW (Abdelkader) · T06 Planning Jira (Mouadh) · T07 Dépôt Git (Mouadh) · T08 UML (Shayma) · T09 Choix techniques (Raouf) · T10 Maquettes haute fidélité (Jalila). T11 (prototype Figma & tests utilisateurs, Nacim) est reporté au Sprint 1.
 
 ### Sprint 1 — 42 points (dont T11 reporté)
 | ID | Élément | Pts | Responsable |
 |---|---|---|---|
-| US01 | Connexion e-mail / mot de passe | 3 | Nacim Rached |
-| US02 | Redirection selon le rôle | 3 | Nacim Rached |
-| US03 | Déconnexion | 1 | Nacim Rached |
+| US01 | Connexion e-mail / mot de passe | 3 | Shayma Othmeni |
+| US02 | Redirection selon le rôle | 3 | Shayma Othmeni |
+| US03 | Déconnexion | 1 | Shayma Othmeni |
 | US05 | Créer une demande de retour | 5 | Jalila Zagrouba |
 | US06 | Consulter mes demandes | 3 | Jalila Zagrouba |
 | US09 | Demandes à examiner | 3 | Raouf Nafkha |
 | US10 | Valider / refuser / corriger | 5 | Raouf Nafkha |
 | US19 | Créer un compte avec un rôle | 5 | Mouadh Rejeb |
 | T12 | Projet Flutter & architecture | 2 | Mouadh Rejeb |
-| T13 | Firebase & règles de sécurité | 3 | Nacim Rached |
+| T13 | Firebase & règles de sécurité | 3 | Shayma Othmeni |
 | T14 | Modèle de données & démo | 2 | Abdelkader Guesmi |
-| T15 | Tests du Sprint 1 | 3 | Shayma Othmeni |
+| T15 | Tests du Sprint 1 | 3 | Nacim Rached |
 | T16 | Préparer la démo du 12/11 | 1 | Abdelkader Guesmi |
 
 ### Sprint 2 — 36 points

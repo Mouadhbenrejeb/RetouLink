@@ -18,9 +18,9 @@ Application mobile de gestion des retours fournisseur — ISG Gabès, Master 2 I
 |---|---|
 | Abdelkader Guesmi | Product Owner |
 | Mouadh Rejeb | Scrum Master + Développeur |
-| Nacim Rached | Développeur |
+| Nacim Rached | Développeur / UX & tests |
 | Raouf Nafkha | Développeur |
 | Jalila Zagrouba | Développeuse |
-| Shayma (Chaima) Othmeni | Développeuse / UX & tests (compte Jira à ajouter) |
+| Shayma (Chaima) Othmeni | Développeuse (compte Jira à ajouter) |
 
 Les diagrammes Mermaid s'affichent directement sur GitHub et dans l'aperçu Markdown de VS Code.

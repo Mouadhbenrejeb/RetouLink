@@ -29,27 +29,27 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 
 | ID | Epic | User story | MoSCoW | Pts | Sprint | Responsable |
 |---|---|---|---|---|---|---|
-| US01 | E1 | Connexion par e-mail et mot de passe | Must | 3 | S1 | Nacim Rached |
-| US02 | E1 | Redirection vers l'espace selon le rôle | Must | 3 | S1 | Nacim Rached |
-| US03 | E1 | Déconnexion | Must | 1 | S1 | Nacim Rached |
+| US01 | E1 | Connexion par e-mail et mot de passe | Must | 3 | S1 | Shayma Othmeni |
+| US02 | E1 | Redirection vers l'espace selon le rôle | Must | 3 | S1 | Shayma Othmeni |
+| US03 | E1 | Déconnexion | Must | 1 | S1 | Shayma Othmeni |
 | US05 | E2 | Créer une demande de retour | Must | 5 | S1 | Jalila Zagrouba |
 | US06 | E2 | Consulter mes demandes et leur statut | Must | 3 | S1 | Jalila Zagrouba |
 | US09 | E3 | Consulter les demandes à examiner | Must | 3 | S1 | Raouf Nafkha |
 | US10 | E3 | Valider, refuser ou demander une correction | Must | 5 | S1 | Raouf Nafkha |
 | US19 | E6 | Créer un compte utilisateur avec un rôle | Must | 5 | S1 | Mouadh Rejeb |
-| US04 | E1 | Réinitialiser mon mot de passe | Should | 2 | S2 | Nacim Rached |
+| US04 | E1 | Réinitialiser mon mot de passe | Should | 2 | S2 | Shayma Othmeni |
 | US07 | E2 | Corriger une demande renvoyée | Should | 3 | S2 | Jalila Zagrouba |
-| US08 | E2 | Voir le détail et l'historique d'une demande | Should | 2 | S2 | Shayma Othmeni |
+| US08 | E2 | Voir le détail et l'historique d'une demande | Should | 2 | S2 | Nacim Rached |
 | US12 | E4 | Regrouper les demandes validées en collectes à planifier | Should | 5 | S2 | Raouf Nafkha |
 | US13 | E4 | Générer une proposition de planification par IA | Should | 8 | S2 | Mouadh Rejeb |
 | US14 | E4 | Afficher le trajet sur une carte CARTO | Should | 5 | S2 | Jalila Zagrouba |
 | US15 | E4 | Accepter, modifier ou refuser la proposition IA | Should | 5 | S2 | Raouf Nafkha |
 | US20 | E6 | Modifier le rôle ou désactiver un compte | Should | 3 | S2 | Mouadh Rejeb |
 | US21 | E6 | Gérer les véhicules, chauffeurs et adresses des magasins | Should | 3 | S2 | Abdelkader Guesmi |
-| US16 | E5 | Consulter mes collectes attribuées | Should | 3 | S3 | Nacim Rached |
+| US16 | E5 | Consulter mes collectes attribuées | Should | 3 | S3 | Shayma Othmeni |
 | US17 | E5 | Mettre à jour le statut d'une collecte | Should | 3 | S3 | Jalila Zagrouba |
 | US18 | E5 | Notifications push des changements de statut | Could | 5 | S3 | Raouf Nafkha |
-| US11 | E3 | Filtrer les demandes par statut et magasin | Could | 2 | S3 | Shayma Othmeni |
+| US11 | E3 | Filtrer les demandes par statut et magasin | Could | 2 | S3 | Nacim Rached |
 | US22 | E6 | Tableau de bord statistique des retours | Won't | 5 | — | — |
 
 ## 4. Tâches techniques et de gestion
@@ -63,16 +63,16 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 | T05 | E0 | Rédiger les user stories et les prioriser (MoSCoW) | Must | 2 | S0 | Abdelkader Guesmi |
 | T06 | E0 | Planning des sprints et Sprint Backlog dans Jira | Must | 2 | S0 | Mouadh Rejeb |
 | T07 | E0 | Initialiser le dépôt Git | Must | 1 | S0 | Mouadh Rejeb |
-| T08 | E0 | Diagrammes UML | Must | 3 | S0 | Nacim Rached |
+| T08 | E0 | Diagrammes UML | Must | 3 | S0 | Shayma Othmeni |
 | T09 | E0 | Choix technologiques et architecture | Must | 2 | S0 | Raouf Nafkha |
 | T10 | E0 | Maquettes haute fidélité des écrans (7 écrans, 4 rôles) | Must | 5 | S0 | Jalila Zagrouba |
-| T11 | E0 | Prototype interactif Figma et tests utilisateurs | Should | 3 | S1 (reporté de S0) | Shayma Othmeni |
+| T11 | E0 | Prototype interactif Figma et tests utilisateurs | Should | 3 | S1 (reporté de S0) | Nacim Rached |
 | T12 | E0 | Initialiser le projet Flutter et l'architecture | Must | 2 | S1 | Mouadh Rejeb |
-| T13 | E1 | Configurer Firebase (Auth, Firestore) et les règles de sécurité | Must | 3 | S1 | Nacim Rached |
+| T13 | E1 | Configurer Firebase (Auth, Firestore) et les règles de sécurité | Must | 3 | S1 | Shayma Othmeni |
 | T14 | E0 | Définir le modèle de données Firestore et les données de démo | Must | 2 | S1 | Abdelkader Guesmi |
-| T15 | E0 | Tests unitaires et tests de widgets du Sprint 1 | Must | 3 | S1 | Shayma Othmeni |
+| T15 | E0 | Tests unitaires et tests de widgets du Sprint 1 | Must | 3 | S1 | Nacim Rached |
 | T16 | E0 | Préparer la démo du Sprint 1 (Sprint Review du 12/11) | Must | 1 | S1 | Abdelkader Guesmi |
-| T17 | E0 | Recette complète et correction des anomalies | Should | 3 | S3 | Shayma Othmeni |
+| T17 | E0 | Recette complète et correction des anomalies | Should | 3 | S3 | Nacim Rached |
 | T18 | E0 | Packaging : APK de démonstration et guide d'installation | Should | 2 | S3 | Mouadh Rejeb |
 | T19 | E0 | Préparer la soutenance et la démonstration finale | Must | 2 | S3 | Abdelkader Guesmi |
 
