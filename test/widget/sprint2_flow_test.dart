@@ -165,4 +165,28 @@ void main() {
     expect(db.stores['store-elhamma']!.lng, 9.7952);
     expect(db.stores['store-elhamma']!.zone, 'El Hamma');
   });
+
+  testWidgets('logistique : demandes validées regroupées par zone (US12)', (tester) async {
+    await pumpDemoApp(tester);
+    await loginAs(tester, 'fournisseur@retoulink.tn');
+    await tester.tap(find.text('Collectes'));
+    await tester.pumpAndSettle();
+    expect(pageTitle(tester), 'Collectes');
+
+    const expected = {
+      'Mareth – Médenine': '9 colis',
+      'Gabès Nord': '6 colis',
+      'Gabès Ville': '5 colis',
+      'El Hamma': '3 colis',
+    };
+    for (final MapEntry(key: zone, value: parcels) in expected.entries) {
+      final pill = find.byKey(Key('zone_parcels_$zone'));
+      await tester.scrollUntilVisible(pill, 200);
+      expect(find.descendant(of: pill, matching: find.text(parcels)), findsOneWidget,
+          reason: zone);
+    }
+    // Les demandes en attente ou refusées ne sont pas à planifier.
+    expect(find.textContaining('RET-0148'), findsNothing);
+    expect(find.textContaining('RET-0132'), findsNothing);
+  });
 }

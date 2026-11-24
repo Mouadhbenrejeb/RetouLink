@@ -13,6 +13,7 @@ import '../features/auth/domain/auth_repository.dart';
 import '../features/planning/data/demo_resources_repository.dart';
 import '../features/planning/data/firebase_resources_repository.dart';
 import '../features/planning/domain/resources.dart';
+import '../features/planning/domain/zone_groups.dart';
 import '../features/returns/data/demo_returns_repository.dart';
 import '../features/returns/data/firebase_returns_repository.dart';
 import '../features/returns/domain/return_request.dart';
@@ -91,3 +92,15 @@ final driversProvider = StreamProvider<List<DriverProfile>>(
 
 final depotProvider = StreamProvider<Depot>(
     (ref) => ref.watch(resourcesRepositoryProvider).watchDepot());
+
+/// Demandes validées non planifiées, regroupées par zone (US12).
+final zoneGroupsProvider = Provider<AsyncValue<List<ZoneGroup>>>((ref) {
+  final requests = ref.watch(allRequestsProvider);
+  final stores = ref.watch(storesProvider);
+  if (requests.hasError) return AsyncValue.error(requests.error!, requests.stackTrace!);
+  if (stores.hasError) return AsyncValue.error(stores.error!, stores.stackTrace!);
+  final r = requests.value;
+  final s = stores.value;
+  if (r == null || s == null) return const AsyncValue.loading();
+  return AsyncValue.data(groupByZone(r, {for (final store in s) store.id: store}));
+});

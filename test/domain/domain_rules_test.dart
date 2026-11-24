@@ -3,6 +3,7 @@ import 'package:retoulink/core/router/app_router.dart';
 import 'package:retoulink/features/admin/domain/user_admin.dart';
 import 'package:retoulink/features/auth/domain/app_user.dart';
 import 'package:retoulink/features/planning/domain/resources.dart';
+import 'package:retoulink/features/planning/domain/zone_groups.dart';
 import 'package:retoulink/features/returns/domain/return_draft.dart';
 import 'package:retoulink/features/returns/domain/return_request.dart';
 import 'package:retoulink/features/review/domain/review_decision.dart';
@@ -236,6 +237,38 @@ void main() {
       expect(const DriverProfile(id: 'd', name: 'K', phone: '+216 98 123 456').validate(),
           isEmpty);
       expect(const DriverProfile(id: 'd', name: 'K', phone: 'abc').validate(), isNotEmpty);
+    });
+  });
+
+  group('Regroupement par zone (US12)', () {
+    ReturnRequest req(String id, String storeId, ReturnStatus status, int parcels) =>
+        ReturnRequest(
+          id: id, ref: id, storeId: storeId, storeName: storeId, createdBy: 'u',
+          createdAt: DateTime(2026, 11, 20), status: status, items: const [],
+          parcels: parcels,
+        );
+    const stores = {
+      'a': Store(id: 'a', name: 'A', address: '', lat: 0, lng: 0, zone: 'Nord'),
+      'b': Store(id: 'b', name: 'B', address: '', lat: 0, lng: 0, zone: 'Nord'),
+      'c': Store(id: 'c', name: 'C', address: '', lat: 0, lng: 0, zone: 'Sud'),
+      'd': Store(id: 'd', name: 'D', address: '', lat: 0, lng: 0),
+    };
+
+    test('seules les demandes validées non planifiées sont regroupées', () {
+      final groups = groupByZone([
+        req('1', 'a', ReturnStatus.approved, 2),
+        req('2', 'b', ReturnStatus.approved, 3),
+        req('3', 'c', ReturnStatus.approved, 1),
+        req('4', 'c', ReturnStatus.planned, 9),
+        req('5', 'a', ReturnStatus.pending, 9),
+        req('6', 'd', ReturnStatus.approved, 1),
+      ], stores);
+      expect(groups.map((g) => g.zone), ['Nord', 'Sud', unknownZone]);
+      final nord = groups.first;
+      expect(nord.requests.map((r) => r.id), ['1', '2']);
+      expect(nord.totalParcels, 5);
+      expect(nord.storeCount, 2);
+      expect(groups.last.totalParcels, 1);
     });
   });
 }
