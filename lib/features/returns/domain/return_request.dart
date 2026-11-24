@@ -100,6 +100,7 @@ class ReturnRequest {
     this.comment,
     this.supplierNote,
     this.history = const [],
+    this.collectionId,
   });
 
   final String id;
@@ -121,6 +122,9 @@ class ReturnRequest {
   final String? supplierNote;
   final List<StatusChange> history;
 
+  /// Collecte dans laquelle la demande est planifiée (US15).
+  final String? collectionId;
+
   int get totalUnits => items.fold(0, (sum, i) => sum + i.quantity);
 
   /// Applique un changement de statut (historique + remarque fournisseur).
@@ -137,6 +141,25 @@ class ReturnRequest {
         comment: comment,
         supplierNote: change.note ?? supplierNote,
         history: [...history, change],
+        collectionId: collectionId,
+      );
+
+  /// Demande ajoutée à une collecte acceptée : « Planifiée » (US15).
+  /// La remarque du fournisseur n'est pas remplacée.
+  ReturnRequest planned(StatusChange change, String collectionId) => ReturnRequest(
+        id: id,
+        ref: ref,
+        storeId: storeId,
+        storeName: storeName,
+        createdBy: createdBy,
+        createdAt: createdAt,
+        status: change.status,
+        items: items,
+        parcels: parcels,
+        comment: comment,
+        supplierNote: supplierNote,
+        history: [...history, change],
+        collectionId: collectionId,
       );
 
   /// Contenu corrigé par le magasin et renvoyé au fournisseur (US07).
@@ -159,6 +182,7 @@ class ReturnRequest {
         comment: comment,
         supplierNote: supplierNote,
         history: [...history, change],
+        collectionId: collectionId,
       );
 }
 

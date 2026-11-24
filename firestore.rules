@@ -64,6 +64,23 @@ service cloud.firestore {
         && request.resource.data.capacityParcels > 0;
     }
 
+    // Collectes (US15) : créées par la logistique à l'acceptation d'une
+    // proposition, capacité du véhicule respectée. Le chauffeur lit les
+    // siennes (suivi au Sprint 3).
+    match /collections/{collectionId} {
+      allow read: if isSupplier() || isAdmin()
+        || (hasRole('driver') && resource.data.driverId == request.auth.uid);
+      allow create: if isSupplier()
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.stops.size() > 0
+        && request.resource.data.totalParcels <= request.resource.data.vehicleCapacity
+        && request.resource.data.day is string;
+      allow update: if isSupplier()
+        && request.resource.data.status in ['accepted', 'cancelled'];
+      allow delete: if false;
+    }
+
     // Paramètres (dépôt de départ des tournées) : gérés par l'admin.
     match /settings/{docId} {
       allow read: if signedIn();
@@ -91,6 +108,14 @@ service cloud.firestore {
           && request.resource.data.status in ['approved', 'rejected', 'correction']
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'supplierNote', 'history']))
+        // Logistique (US15) : une demande validée passe « Planifiée »
+        // quand la proposition de collecte est acceptée.
+        || (isSupplier()
+          && resource.data.status == 'approved'
+          && request.resource.data.status == 'planned'
+          && request.resource.data.collectionId is string
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'history', 'collectionId']))
         // Magasin (US07) : correction d'une demande « À corriger » de son
         // magasin, qui repasse « En attente ».
         || (isStore()

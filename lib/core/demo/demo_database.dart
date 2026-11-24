@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../features/admin/domain/user_admin.dart';
 import '../../features/auth/domain/app_user.dart';
+import '../../features/planning/domain/collection.dart';
 import '../../features/planning/domain/resources.dart';
 import '../../features/returns/domain/return_request.dart';
 
@@ -36,6 +37,7 @@ class DemoDatabase {
   final Map<String, Store> stores = {};
   final Map<String, ReturnRequest> requests = {};
   final Map<String, Vehicle> vehicles = {};
+  final Map<String, Collection> collections = {};
 
   /// Téléphone et disponibilité des chauffeurs (par uid).
   final Map<String, DriverDetails> driverDetails = {};
