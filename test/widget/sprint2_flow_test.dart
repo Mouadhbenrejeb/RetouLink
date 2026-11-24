@@ -219,4 +219,29 @@ void main() {
     expect(find.byKey(const Key('proposal_distance')), findsOneWidget);
     expect(find.byKey(const Key('proposal_duration')), findsOneWidget);
   });
+
+  testWidgets('logistique : trajet sur la carte CARTO (US14)', (tester) async {
+    await pumpDemoApp(tester);
+    await loginAs(tester, 'fournisseur@retoulink.tn');
+    await tester.tap(find.text('Collectes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plan_Gabès Nord')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('route_map')), findsOneWidget);
+    expect(find.byKey(const Key('map_depot')), findsOneWidget);
+    expect(find.byKey(const Key('map_stop_1')), findsOneWidget);
+    expect(find.byKey(const Key('map_stop_2')), findsOneWidget);
+    expect(find.byKey(const Key('map_stop_3')), findsNothing);
+    expect(find.text('© OpenStreetMap contributors © CARTO'), findsOneWidget);
+    // Distance et durée totales.
+    expect(find.descendant(
+            of: find.byKey(const Key('proposal_distance')),
+            matching: find.textContaining('km')),
+        findsOneWidget);
+    expect(find.descendant(
+            of: find.byKey(const Key('proposal_duration')),
+            matching: find.textContaining('min')),
+        findsOneWidget);
+  });
 }

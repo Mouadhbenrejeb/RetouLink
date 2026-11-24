@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../domain/planning.dart';
 import '../domain/zone_groups.dart';
+import 'route_map.dart';
 
 /// Proposition de planification d'une zone (US13) : date, chauffeur,
 /// véhicule, ordre des arrêts, distance, durée et taux de remplissage.
@@ -106,7 +107,7 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
                     ),
                   ),
                 )
-              : ProposalView(p!),
+              : ProposalView(p!, header: ProposalMap(p)),
       bottomNavigationBar: _loading
           ? null
           : ActionBar(
@@ -143,6 +144,21 @@ class _Loading extends StatelessWidget {
             ),
           ],
         ),
+      );
+}
+
+/// Carte CARTO du trajet proposé (US14) et sa légende.
+class ProposalMap extends StatelessWidget {
+  const ProposalMap(this.p, {super.key});
+  final PlanningProposal p;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RouteMap(depot: p.depot, stops: p.stops),
+          RouteSummary(p),
+        ],
       );
 }
 

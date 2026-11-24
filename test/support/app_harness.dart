@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retoulink/app.dart';
 import 'package:retoulink/core/demo/demo_database.dart';
 import 'package:retoulink/core/providers.dart';
+import 'package:retoulink/features/planning/presentation/route_map.dart';
 
 /// Lance l'application en mode démo sur un grand écran.
 Future<DemoDatabase> pumpDemoApp(WidgetTester tester, {DemoDatabase? db}) async {
@@ -22,6 +23,7 @@ Future<DemoDatabase> pumpDemoApp(WidgetTester tester, {DemoDatabase? db}) async 
 /// Dépôts de démo, sans tuiles de carte (pas de réseau dans les tests).
 List<Override> testOverrides(DemoDatabase db) => [
       ...demoOverrides(db),
+      mapTilesEnabledProvider.overrideWithValue(false),
     ];
 
 String? pageTitle(WidgetTester tester) =>
