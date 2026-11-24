@@ -13,6 +13,12 @@ enum ReturnStatus {
   /// Seule une demande en attente peut être examinée par le fournisseur.
   bool get canBeReviewed => this == ReturnStatus.pending;
 
+  /// Seule une demande « À corriger » peut être modifiée par le magasin (US07).
+  bool get canBeEdited => this == ReturnStatus.correction;
+
+  /// Seule une demande validée (et pas encore planifiée) peut être planifiée.
+  bool get canBePlanned => this == ReturnStatus.approved;
+
   static ReturnStatus fromName(String? name) => ReturnStatus.values.firstWhere(
         (s) => s.name == name,
         orElse: () => throw FormatException('Statut inconnu : $name'),
@@ -130,6 +136,28 @@ class ReturnRequest {
         parcels: parcels,
         comment: comment,
         supplierNote: change.note ?? supplierNote,
+        history: [...history, change],
+      );
+
+  /// Contenu corrigé par le magasin et renvoyé au fournisseur (US07).
+  ReturnRequest resubmitting({
+    required List<ReturnItem> items,
+    required int parcels,
+    String? comment,
+    required StatusChange change,
+  }) =>
+      ReturnRequest(
+        id: id,
+        ref: ref,
+        storeId: storeId,
+        storeName: storeName,
+        createdBy: createdBy,
+        createdAt: createdAt,
+        status: change.status,
+        items: items,
+        parcels: parcels,
+        comment: comment,
+        supplierNote: supplierNote,
         history: [...history, change],
       );
 }

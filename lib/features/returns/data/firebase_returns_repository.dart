@@ -92,6 +92,30 @@ class FirebaseReturnsRepository implements ReturnsRepository {
     });
   }
 
+  @override
+  Future<void> resubmitRequest(
+      String requestId, ReturnDraft draft, AppUser author) async {
+    final docRef = _col.doc(requestId);
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(docRef);
+      if (!snap.exists) throw StateError('Demande introuvable : $requestId');
+      final current = _fromDoc(snap);
+      if (author.role != UserRole.store || author.storeId != current.storeId) {
+        throw const ReturnValidationException(
+            ['Seul le magasin auteur de la demande peut la corriger.']);
+      }
+      final change = decideResubmission(current, draft, by: author.name);
+      final comment = draft.comment?.trim();
+      tx.update(docRef, {
+        'items': draft.toItems().map((i) => i.toMap()).toList(),
+        'parcels': draft.parcels,
+        'comment': (comment == null || comment.isEmpty) ? null : comment,
+        'status': change.status.name,
+        'history': FieldValue.arrayUnion([_changeToMap(change)]),
+      });
+    });
+  }
+
   static Map<String, dynamic> _changeToMap(StatusChange c) => {
         'status': c.status.name,
         'by': c.by,

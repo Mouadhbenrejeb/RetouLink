@@ -151,4 +151,34 @@ void main() {
       expect(roleRedirect(store, '/magasinier'), '/magasin');
     });
   });
+
+  group('Transitions de statut (US07)', () {
+    test('« À corriger » → « En attente » après correction', () {
+      final r = _request(ReturnStatus.correction);
+      final change = decideResubmission(r, draftFrom(r), by: 'Magasin test');
+      expect(change.status, ReturnStatus.pending);
+      final updated =
+          r.resubmitting(items: r.items, parcels: 3, comment: null, change: change);
+      expect(updated.status, ReturnStatus.pending);
+      expect(updated.parcels, 3);
+      expect(updated.history.last, change);
+    });
+
+    test('seules les demandes « À corriger » sont modifiables', () {
+      for (final s in ReturnStatus.values) {
+        expect(s.canBeEdited, s == ReturnStatus.correction, reason: s.name);
+        if (s == ReturnStatus.correction) continue;
+        expect(() => decideResubmission(_request(s), draftFrom(_request(s)), by: 'x'),
+            throwsA(isA<ReturnValidationException>()),
+            reason: s.name);
+      }
+    });
+
+    test('une correction invalide est refusée', () {
+      expect(
+          () => decideResubmission(_request(ReturnStatus.correction),
+              const ReturnDraft(items: [], parcels: 0), by: 'x'),
+          throwsA(isA<ReturnValidationException>()));
+    });
+  });
 }

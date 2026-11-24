@@ -83,6 +83,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'demande/:id',
             builder: (_, state) =>
                 StoreRequestDetailScreen(requestId: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'corriger',
+                builder: (_, state) =>
+                    EditReturnScreen(requestId: state.pathParameters['id']!),
+              ),
+            ],
           ),
         ],
       ),

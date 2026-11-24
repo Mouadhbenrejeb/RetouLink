@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Règles de sécurité RetouLink (Sprint 1).
+// Règles de sécurité RetouLink (Sprints 1 et 2).
 // Chaque utilisateur a un document users/{uid} : { name, email, role, storeId?, active }.
 // role ∈ store | supplier | driver | admin
 service cloud.firestore {
@@ -56,11 +56,21 @@ service cloud.firestore {
 
       // Fournisseur : décision sur une demande en attente, seuls les champs
       // de statut changent.
-      allow update: if isSupplier()
-        && resource.data.status == 'pending'
-        && request.resource.data.status in ['approved', 'rejected', 'correction']
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'supplierNote', 'history']);
+      allow update: if (isSupplier()
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['approved', 'rejected', 'correction']
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'supplierNote', 'history']))
+        // Magasin (US07) : correction d'une demande « À corriger » de son
+        // magasin, qui repasse « En attente ».
+        || (isStore()
+          && resource.data.storeId == profile().storeId
+          && resource.data.status == 'correction'
+          && request.resource.data.status == 'pending'
+          && request.resource.data.items.size() > 0
+          && request.resource.data.parcels > 0
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['items', 'parcels', 'comment', 'status', 'history']));
 
       allow delete: if false;
     }
