@@ -9,6 +9,31 @@ import '../../returns/domain/return_request.dart';
 
 enum _SupplierFilter { toReview, approved, all }
 
+/// Barre de navigation de l'espace Fournisseur / responsable logistique.
+class SupplierBottomNav extends StatelessWidget {
+  const SupplierBottomNav({super.key, required this.selectedIndex});
+  final int selectedIndex;
+
+  @override
+  Widget build(BuildContext context) => AppBottomNav(
+        selectedIndex: selectedIndex,
+        items: const [
+          NavItem(
+              icon: Icons.inbox_outlined,
+              selectedIcon: Icons.inbox,
+              label: 'Demandes',
+              path: '/fournisseur'),
+          NavItem(
+              icon: Icons.route_outlined,
+              selectedIcon: Icons.route,
+              label: 'Collectes',
+              path: '/fournisseur/collectes'),
+          NavItem(
+              icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
+        ],
+      );
+}
+
 /// Espace Fournisseur : demandes à examiner, en attente d'abord (US09).
 class SupplierHomeScreen extends ConsumerStatefulWidget {
   const SupplierHomeScreen({super.key});
@@ -37,21 +62,11 @@ class _SupplierHomeScreenState extends ConsumerState<SupplierHomeScreen> {
           SoonIconButton(
               icon: Icons.search,
               tooltip: 'Rechercher',
-              message: 'Disponible au Sprint 2'),
+              message: 'Recherche et filtres : Sprint 3'),
           LogoutButton(),
         ],
       ),
-      bottomNavigationBar: const AppBottomNav(items: [
-        NavItem(
-            icon: Icons.inbox_outlined, selectedIcon: Icons.inbox, label: 'Demandes'),
-        NavItem(
-            icon: Icons.route_outlined,
-            selectedIcon: Icons.route,
-            label: 'Collectes',
-            unavailableMessage: 'Planification IA : Sprint 2'),
-        NavItem(
-            icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
-      ]),
+      bottomNavigationBar: const SupplierBottomNav(selectedIndex: 0),
       body: AsyncBody(
         value: requests,
         data: (list) {
