@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retoulink/features/auth/domain/app_user.dart';
 import 'package:retoulink/features/returns/domain/return_request.dart';
 
 import '../support/app_harness.dart';
@@ -76,5 +77,49 @@ void main() {
     expect(find.text('RET-0146'), findsOneWidget);
     expect(find.byKey(const Key('edit_request')), findsNothing);
     expect(find.text('Demande corrigée et renvoyée.'), findsOneWidget);
+  });
+
+  testWidgets("admin : changer le rôle, désactiver un compte, pas soi-même (US20)",
+      (tester) async {
+    final db = await pumpDemoApp(tester);
+    await loginAs(tester, 'admin@retoulink.tn');
+
+    // Son propre compte : interrupteur et rôles verrouillés.
+    await tester.tap(find.byKey(const Key('user_admin@retoulink.tn')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('self_warning')), findsOneWidget);
+    final selfSwitch = tester.widget<SwitchListTile>(find.byKey(const Key('user_active')));
+    expect(selfSwitch.onChanged, isNull);
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('user_chauffeur@retoulink.tn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('user_active')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save_user')));
+    await tester.pumpAndSettle();
+    expect(pageTitle(tester), 'Utilisateurs');
+    expect(db.accounts['u-driver']!.user.active, isFalse);
+    expect(find.text('chauffeur@retoulink.tn · désactivé'), findsOneWidget);
+
+    // Laisser disparaître le message de confirmation.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    // Changement de rôle : Chauffeur → Fournisseur.
+    await tester.tap(find.byKey(const Key('user_chauffeur@retoulink.tn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit_role_supplier')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save_user')));
+    await tester.pumpAndSettle();
+    expect(db.accounts['u-driver']!.user.role, UserRole.supplier);
+
+    // Le compte désactivé ne peut plus se connecter.
+    await tester.tap(find.byTooltip('Se déconnecter'));
+    await tester.pumpAndSettle();
+    await loginAs(tester, 'chauffeur@retoulink.tn');
+    expect(find.byKey(const Key('login_error')), findsOneWidget);
   });
 }

@@ -66,4 +66,23 @@ class FirebaseUserAdminRepository implements UserAdminRepository {
       await secondary.delete();
     }
   }
+
+  @override
+  Future<AppUser> updateUser(String userId, UserUpdate update,
+      {required AppUser by}) async {
+    final ref = _db.collection('users').doc(userId);
+    final doc = await ref.get();
+    final data = doc.data();
+    if (data == null) throw const UserAdminException('Compte introuvable.');
+    final target = AppUser.fromMap(doc.id, data);
+    final errors = update.validate(target: target, admin: by);
+    if (errors.isNotEmpty) throw UserAdminException(errors.join('\n'));
+    final updated = update.applyTo(target);
+    await ref.update({
+      'role': updated.role.name,
+      'storeId': updated.storeId ?? FieldValue.delete(),
+      'active': updated.active,
+    });
+    return updated;
+  }
 }

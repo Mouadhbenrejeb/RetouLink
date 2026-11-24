@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retoulink/core/demo/demo_database.dart';
+import 'package:retoulink/features/admin/data/demo_user_admin_repository.dart';
+import 'package:retoulink/features/admin/domain/user_admin.dart';
 import 'package:retoulink/features/auth/data/demo_auth_repository.dart';
+import 'package:retoulink/features/auth/domain/app_user.dart';
 import 'package:retoulink/features/auth/domain/auth_repository.dart';
 import 'package:retoulink/features/returns/data/demo_returns_repository.dart';
 import 'package:retoulink/features/returns/domain/return_draft.dart';
@@ -69,6 +72,36 @@ void main() {
       final r = db.requests['req-146']!;
       expect(returns.resubmitRequest(r.id, draftFrom(r), other),
           throwsA(isA<ReturnValidationException>()));
+    });
+  });
+
+  group('Modifier ou désactiver un compte (US20)', () {
+    test('un compte désactivé ne peut plus se connecter', () async {
+      final admin = await auth.signIn(email: 'admin@retoulink.tn', password: demoPassword);
+      await DemoUserAdminRepository(db).updateUser(
+          'u-driver', const UserUpdate(role: UserRole.driver, active: false),
+          by: admin);
+      await auth.signOut();
+      expect(auth.signIn(email: 'chauffeur@retoulink.tn', password: demoPassword),
+          throwsA(isA<AuthException>()));
+    });
+
+    test("l'administrateur ne peut pas se désactiver", () async {
+      final admin = await auth.signIn(email: 'admin@retoulink.tn', password: demoPassword);
+      expect(
+          DemoUserAdminRepository(db).updateUser(
+              admin.id, const UserUpdate(role: UserRole.admin, active: false),
+              by: admin),
+          throwsA(isA<UserAdminException>()));
+    });
+
+    test('changer le rôle d\'un compte', () async {
+      final admin = await auth.signIn(email: 'admin@retoulink.tn', password: demoPassword);
+      final updated = await DemoUserAdminRepository(db).updateUser(
+          'u-driver', const UserUpdate(role: UserRole.supplier, active: true),
+          by: admin);
+      expect(updated.role, UserRole.supplier);
+      expect(db.accounts['u-driver']!.user.role, UserRole.supplier);
     });
   });
 }
