@@ -10,6 +10,9 @@ import '../features/auth/data/demo_auth_repository.dart';
 import '../features/auth/data/firebase_auth_repository.dart';
 import '../features/auth/domain/app_user.dart';
 import '../features/auth/domain/auth_repository.dart';
+import '../features/planning/data/demo_resources_repository.dart';
+import '../features/planning/data/firebase_resources_repository.dart';
+import '../features/planning/domain/resources.dart';
 import '../features/returns/data/demo_returns_repository.dart';
 import '../features/returns/data/firebase_returns_repository.dart';
 import '../features/returns/domain/return_request.dart';
@@ -29,6 +32,9 @@ final returnsRepositoryProvider = Provider<ReturnsRepository>(
 final userAdminRepositoryProvider = Provider<UserAdminRepository>(
     (ref) => throw UnimplementedError('userAdminRepositoryProvider non configuré'));
 
+final resourcesRepositoryProvider = Provider<ResourcesRepository>(
+    (ref) => throw UnimplementedError('resourcesRepositoryProvider non configuré'));
+
 final reviewServiceProvider = Provider<ReviewService>(
     (ref) => ReviewService(ref.watch(returnsRepositoryProvider)));
 
@@ -38,6 +44,7 @@ List<Override> demoOverrides(DemoDatabase db) => [
       authRepositoryProvider.overrideWithValue(DemoAuthRepository(db)),
       returnsRepositoryProvider.overrideWithValue(DemoReturnsRepository(db)),
       userAdminRepositoryProvider.overrideWithValue(DemoUserAdminRepository(db)),
+      resourcesRepositoryProvider.overrideWithValue(DemoResourcesRepository(db)),
     ];
 
 /// Branche les dépôts Firebase (Firebase.initializeApp déjà appelé).
@@ -49,6 +56,7 @@ List<Override> firebaseOverrides() {
         .overrideWithValue(FirebaseAuthRepository(FirebaseAuth.instance, db)),
     returnsRepositoryProvider.overrideWithValue(FirebaseReturnsRepository(db)),
     userAdminRepositoryProvider.overrideWithValue(FirebaseUserAdminRepository(db)),
+    resourcesRepositoryProvider.overrideWithValue(FirebaseResourcesRepository(db)),
   ];
 }
 
@@ -74,3 +82,12 @@ final usersProvider = StreamProvider<List<AppUser>>(
 
 final storesProvider = StreamProvider<List<Store>>(
     (ref) => ref.watch(userAdminRepositoryProvider).watchStores());
+
+final vehiclesProvider = StreamProvider<List<Vehicle>>(
+    (ref) => ref.watch(resourcesRepositoryProvider).watchVehicles());
+
+final driversProvider = StreamProvider<List<DriverProfile>>(
+    (ref) => ref.watch(resourcesRepositoryProvider).watchDrivers());
+
+final depotProvider = StreamProvider<Depot>(
+    (ref) => ref.watch(resourcesRepositoryProvider).watchDepot());

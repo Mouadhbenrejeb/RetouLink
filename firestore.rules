@@ -27,11 +27,14 @@ service cloud.firestore {
 
     // Comptes : chacun lit le sien ; seul l'administrateur crée et modifie.
     // Personne ne modifie le compte d'un autre (hors admin), personne ne supprime.
-    // Le fournisseur lit les comptes pour choisir un chauffeur (planification).
+    // Le fournisseur lit uniquement les comptes chauffeurs (planification,
+    // requête filtrée sur role == 'driver').
     // US20 : l'administrateur ne peut ni se désactiver ni changer son rôle.
+    // US21 : téléphone et disponibilité du chauffeur (phone, available).
     match /users/{uid} {
       allow read: if signedIn()
-        && (request.auth.uid == uid || isAdmin() || isSupplier());
+        && (request.auth.uid == uid || isAdmin()
+            || (isSupplier() && resource.data.role == 'driver'));
       allow create: if isAdmin()
         && request.resource.data.role in ['store', 'supplier', 'driver', 'admin'];
       allow update: if isAdmin()
@@ -42,8 +45,27 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Magasins : lisibles par tout utilisateur connecté, gérés par l'admin.
+    // Magasins : lisibles par tout utilisateur connecté, gérés par l'admin
+    // (adresse, zone, coordonnées GPS — US21).
     match /stores/{storeId} {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.lat is number
+        && request.resource.data.lng is number;
+    }
+
+    // Véhicules (US21) : capacité en colis ; lus par la logistique et les
+    // chauffeurs, gérés par l'admin.
+    match /vehicles/{vehicleId} {
+      allow read: if isAdmin() || isSupplier() || hasRole('driver');
+      allow write: if isAdmin()
+        && request.resource.data.plate is string
+        && request.resource.data.capacityParcels is int
+        && request.resource.data.capacityParcels > 0;
+    }
+
+    // Paramètres (dépôt de départ des tournées) : gérés par l'admin.
+    match /settings/{docId} {
       allow read: if signedIn();
       allow write: if isAdmin();
     }

@@ -177,7 +177,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('supplier_filter_all')));
     await tester.pumpAndSettle();
-    for (final ref in ['RET-0132', 'RET-0141', 'RET-0145', 'RET-0146', 'RET-0148']) {
+    for (final ref in ['RET-0148', 'RET-0146', 'RET-0145', 'RET-0141', 'RET-0132']) {
+      await tester.scrollUntilVisible(find.byKey(Key('request_$ref')), 200);
       expect(find.byKey(Key('request_$ref')), findsOneWidget, reason: ref);
     }
   });
