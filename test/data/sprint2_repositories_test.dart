@@ -5,7 +5,10 @@ import 'package:retoulink/features/admin/domain/user_admin.dart';
 import 'package:retoulink/features/auth/data/demo_auth_repository.dart';
 import 'package:retoulink/features/auth/domain/app_user.dart';
 import 'package:retoulink/features/auth/domain/auth_repository.dart';
+import 'package:retoulink/features/planning/data/demo_collections_repository.dart';
 import 'package:retoulink/features/planning/data/demo_resources_repository.dart';
+import 'package:retoulink/features/planning/domain/heuristic_planner.dart';
+import 'package:retoulink/features/planning/domain/planning.dart';
 import 'package:retoulink/features/planning/domain/resources.dart';
 import 'package:retoulink/features/returns/data/demo_returns_repository.dart';
 import 'package:retoulink/features/returns/domain/return_draft.dart';
@@ -149,6 +152,68 @@ void main() {
       for (final s in db.stores.values) {
         expect(validateStore(s), isEmpty, reason: s.id);
       }
+    });
+  });
+
+  group('Accepter une proposition (US15)', () {
+    Future<PlanningProposal> proposalFor(List<String> requestIds) async {
+      final resources = DemoResourcesRepository(db);
+      return const HeuristicPlanner().plan(PlanningInput(
+        zone: 'Gabès Nord',
+        depot: db.depot,
+        stops: [
+          for (final id in requestIds)
+            PlanningStop(
+              requestId: id,
+              ref: db.requests[id]!.ref,
+              storeId: db.requests[id]!.storeId,
+              storeName: db.requests[id]!.storeName,
+              lat: db.stores[db.requests[id]!.storeId]!.lat,
+              lng: db.stores[db.requests[id]!.storeId]!.lng,
+              parcels: db.requests[id]!.parcels,
+            ),
+        ],
+        vehicles: await resources.watchVehicles().first,
+        drivers: await resources.watchDrivers().first,
+        now: DateTime.now(),
+      ));
+    }
+
+    test('crée la collecte et passe les demandes à « Planifiée »', () async {
+      final supplier =
+          await auth.signIn(email: 'fournisseur@retoulink.tn', password: demoPassword);
+      final p = await proposalFor(['req-135', 'req-137']);
+      final c = await DemoCollectionsRepository(db).acceptProposal(p, supplier);
+      expect(db.collections[c.id], isNotNull);
+      for (final id in ['req-135', 'req-137']) {
+        final r = db.requests[id]!;
+        expect(r.status, ReturnStatus.planned, reason: id);
+        expect(r.collectionId, c.id);
+        expect(r.history.last.by, supplier.name);
+      }
+      // Les demandes planifiées ne sont plus « à planifier ».
+      expect(c.totalParcels, 6);
+    });
+
+    test('une demande déjà planifiée ne peut pas l\'être deux fois', () async {
+      final supplier =
+          await auth.signIn(email: 'fournisseur@retoulink.tn', password: demoPassword);
+      final p = await proposalFor(['req-135']);
+      final repo = DemoCollectionsRepository(db);
+      await repo.acceptProposal(p, supplier);
+      expect(repo.acceptProposal(p.copyWith(driver: p.driver), supplier),
+          throwsA(isA<PlanningException>()));
+    });
+
+    test('capacité dépassée : proposition refusée, rien n\'est enregistré', () async {
+      final supplier =
+          await auth.signIn(email: 'fournisseur@retoulink.tn', password: demoPassword);
+      final p = await proposalFor(['req-139', 'req-142']);
+      final tooSmall = p.copyWith(vehicle: db.vehicles['veh-partner']);
+      expect(DemoCollectionsRepository(db).acceptProposal(tooSmall, supplier),
+          throwsA(isA<PlanningException>()));
+      expect(db.collections, isEmpty);
+      expect(db.requests['req-139']!.status, ReturnStatus.approved);
     });
   });
 }

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../domain/collection.dart';
 import '../domain/planning.dart';
+import '../domain/resources.dart';
 import '../domain/zone_groups.dart';
 import 'route_map.dart';
 
@@ -19,9 +22,13 @@ class ProposalScreen extends ConsumerStatefulWidget {
 }
 
 class _ProposalScreenState extends ConsumerState<ProposalScreen> {
+  PlanningInput? _input;
   PlanningProposal? _proposal;
   String? _error;
   bool _loading = true;
+  bool _editing = false;
+  bool _saving = false;
+  List<String> _saveErrors = const [];
 
   @override
   void initState() {
@@ -36,10 +43,12 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
     final depot = await ref.read(depotProvider.future);
     final vehicles = await ref.read(vehiclesProvider.future);
     final drivers = await ref.read(driversProvider.future);
+    final collections = await ref.read(collectionsProvider.future);
     final byId = {for (final s in stores) s.id: s};
     final group = groupByZone(requests, byId)
         .where((g) => g.zone == widget.zone)
         .firstOrNull;
+    final busy = busyFrom(collections);
     return PlanningInput(
       zone: widget.zone,
       depot: depot,
@@ -59,6 +68,8 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
       vehicles: vehicles,
       drivers: drivers,
       now: DateTime.now(),
+      busyDriverIds: busy.drivers,
+      busyVehicleIds: busy.vehicles,
     );
   }
 
@@ -66,11 +77,18 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _editing = false;
+      _saveErrors = const [];
     });
     try {
       final input = await _loadInput();
       final proposal = await ref.read(planningServiceProvider).propose(input);
-      if (mounted) setState(() => _proposal = proposal);
+      if (mounted) {
+        setState(() {
+          _input = input;
+          _proposal = proposal;
+        });
+      }
     } on PlanningException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -80,47 +98,285 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
     }
   }
 
+  /// Règles de la proposition + disponibilité du chauffeur et du véhicule.
+  List<String> _errorsOf(PlanningProposal p) {
+    final input = _input;
+    return [
+      ...p.validate(),
+      if (input != null && !input.driverFree(p.driver.id, p.date))
+        '${p.driver.name} a déjà une collecte ce jour-là.',
+      if (input != null && !input.vehicleFree(p.vehicle.id, p.date))
+        'Le véhicule ${p.vehicle.plate} est déjà pris ce jour-là.',
+    ];
+  }
+
+  /// Modification par la logistique (US15) : la proposition devient manuelle.
+  void _modify(PlanningProposal Function(PlanningProposal p) change) => setState(() {
+        _proposal = change(_proposal!).copyWith(source: PlanningSource.manual);
+        _saveErrors = const [];
+      });
+
+  void _move(int from, int to) => _modify((p) {
+        final stops = [...p.stops];
+        stops.insert(to, stops.removeAt(from));
+        return p.copyWith(stops: stops);
+      });
+
+  Future<void> _pickDate(PlanningProposal p) async {
+    final first = nextWorkingDay(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: p.date.isBefore(first) ? first : p.date,
+      firstDate: first,
+      lastDate: first.add(const Duration(days: 60)),
+      selectableDayPredicate: isWorkingDay,
+      helpText: 'Date de collecte',
+    );
+    if (picked != null) _modify((p) => p.copyWith(date: picked));
+  }
+
+  Future<void> _accept(PlanningProposal p) async {
+    final user = ref.read(authRepositoryProvider).currentUser;
+    if (user == null) return;
+    final errors = _errorsOf(p);
+    if (errors.isNotEmpty) {
+      setState(() => _saveErrors = errors);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final c = await ref.read(collectionsRepositoryProvider).acceptProposal(p, user);
+      if (!mounted) return;
+      showMessage(
+          context,
+          'Collecte du ${formatLongDate(c.date)} planifiée : '
+          '${plural(c.stops.length, 'demande')} « Planifiée ».');
+      context.pop();
+    } on PlanningException catch (e) {
+      setState(() => _saveErrors = [e.message]);
+    } catch (e) {
+      setState(() => _saveErrors = ['Enregistrement impossible : $e']);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _refuse() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Refuser la proposition ?'),
+        content: const Text(
+            'Aucune collecte ne sera créée : les demandes restent dans la liste à planifier.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Annuler')),
+          TextButton(
+              key: const Key('confirm_refuse'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Refuser')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    showMessage(context, 'Proposition refusée : les demandes restent à planifier.');
+    context.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     // Garde les données à jour pendant que l'écran est ouvert.
     ref.watch(vehiclesProvider);
     ref.watch(driversProvider);
     ref.watch(depotProvider);
+    ref.watch(collectionsProvider);
     final isAi = ref.watch(appModeProvider) == AppMode.firebase;
     final p = _proposal;
+    final errors = p == null ? const <String>[] : [..._saveErrors, ..._errorsOf(p)];
+    final shown = errors.toSet().toList();
     return Scaffold(
       appBar: DetailAppBar(overline: 'Proposition de collecte', title: widget.zone),
       body: _loading
           ? _Loading(isAi: isAi)
-          : _error != null
+          : _error != null || p == null
               ? Center(
                   child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        EmptyState(
-                          icon: Icons.route_outlined,
-                          title: 'Pas de proposition',
-                          message: _error!,
-                        ),
-                      ],
+                    child: EmptyState(
+                      icon: Icons.route_outlined,
+                      title: 'Pas de proposition',
+                      message: _error ?? 'Aucune proposition.',
                     ),
                   ),
                 )
-              : ProposalView(p!, header: ProposalMap(p)),
+              : ProposalView(
+                  p,
+                  header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ProposalMap(p),
+                      if (shown.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        ErrorList(shown, key: const Key('proposal_errors')),
+                      ],
+                      if (_editing && _input != null) ...[
+                        const SizedBox(height: 12),
+                        _EditPanel(
+                          proposal: p,
+                          input: _input!,
+                          onPickDate: () => _pickDate(p),
+                          onDriver: (d) => _modify((p) => p.copyWith(driver: d)),
+                          onVehicle: (v) => _modify((p) => p.copyWith(vehicle: v)),
+                        ),
+                      ],
+                    ],
+                  ),
+                  onMoveUp: _editing ? (i) => _move(i, i - 1) : null,
+                  onMoveDown: _editing ? (i) => _move(i, i + 1) : null,
+                ),
       bottomNavigationBar: _loading
           ? null
-          : ActionBar(
-              children: [
-                AppButton(
-                  key: const Key('regenerate'),
-                  label: 'Recalculer la proposition',
-                  icon: Icons.refresh,
-                  variant: AppButtonVariant.outline,
-                  onPressed: _generate,
+          : p == null
+              ? ActionBar(
+                  children: [
+                    AppButton(
+                      key: const Key('regenerate'),
+                      label: 'Recalculer la proposition',
+                      icon: Icons.refresh,
+                      variant: AppButtonVariant.outline,
+                      onPressed: _generate,
+                    ),
+                  ],
+                )
+              : ActionBar(
+                  children: [
+                    AppButton(
+                      key: const Key('accept_proposal'),
+                      label: _editing ? 'Accepter la proposition modifiée' : 'Accepter',
+                      icon: Icons.check,
+                      variant: AppButtonVariant.success,
+                      loading: _saving,
+                      onPressed: shown.isEmpty && !_saving ? () => _accept(p) : null,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppButton(
+                            key: const Key('modify_proposal'),
+                            label: _editing ? 'Terminer' : 'Modifier',
+                            icon: _editing ? Icons.done : Icons.edit_outlined,
+                            variant: AppButtonVariant.outline,
+                            onPressed: _saving
+                                ? null
+                                : () => setState(() => _editing = !_editing),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: AppButton(
+                            key: const Key('refuse_proposal'),
+                            label: 'Refuser',
+                            variant: AppButtonVariant.danger,
+                            onPressed: _saving ? null : _refuse,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+    );
+  }
+}
+
+/// Modification de la date, du chauffeur et du véhicule (US15) ; l'ordre
+/// des arrêts se change avec les flèches de la liste.
+class _EditPanel extends StatelessWidget {
+  const _EditPanel({
+    required this.proposal,
+    required this.input,
+    required this.onPickDate,
+    required this.onDriver,
+    required this.onVehicle,
+  });
+
+  final PlanningProposal proposal;
+  final PlanningInput input;
+  final VoidCallback onPickDate;
+  final ValueChanged<DriverProfile> onDriver;
+  final ValueChanged<Vehicle> onVehicle;
+
+  @override
+  Widget build(BuildContext context) {
+    final drivers = input.usableDrivers;
+    final vehicles = input.usableVehicles;
+    return Card(
+      key: const Key('edit_panel'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Modifier la proposition',
+                style: TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink)),
+            const SizedBox(height: 4),
+            const Text('Changez la date, le chauffeur, le véhicule ou l\'ordre des arrêts '
+                '(flèches) : distance, horaires et remplissage sont recalculés.',
+                style: TextStyle(fontSize: 12, color: AppColors.ink3)),
+            const SizedBox(height: 12),
+            Labeled(
+              label: 'Date de collecte',
+              child: OutlinedButton.icon(
+                key: const Key('edit_date'),
+                onPressed: onPickDate,
+                icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                label: Text(formatLongDate(proposal.date)),
+              ),
             ),
+            const SizedBox(height: 12),
+            Labeled(
+              label: 'Chauffeur',
+              child: DropdownButtonFormField<String>(
+                key: const Key('edit_driver'),
+                initialValue: proposal.driver.id,
+                isExpanded: true,
+                borderRadius: BorderRadius.circular(12),
+                decoration:
+                    const InputDecoration(prefixIcon: Icon(Icons.badge_outlined, size: 20)),
+                items: [
+                  for (final d in drivers)
+                    DropdownMenuItem(
+                        value: d.id,
+                        child: Text(d.name, style: const TextStyle(fontSize: 15))),
+                ],
+                onChanged: (id) => onDriver(drivers.firstWhere((d) => d.id == id)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Labeled(
+              label: 'Véhicule',
+              child: DropdownButtonFormField<String>(
+                key: const Key('edit_vehicle'),
+                initialValue: proposal.vehicle.id,
+                isExpanded: true,
+                borderRadius: BorderRadius.circular(12),
+                decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.local_shipping_outlined, size: 20)),
+                items: [
+                  for (final v in vehicles)
+                    DropdownMenuItem(
+                        value: v.id,
+                        child: Text('${v.plate} · ${v.capacityParcels} colis',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15))),
+                ],
+                onChanged: (id) => onVehicle(vehicles.firstWhere((v) => v.id == id)),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -164,8 +420,12 @@ class ProposalMap extends StatelessWidget {
 
 /// Contenu d'une proposition (réutilisé après modification, US15).
 class ProposalView extends StatelessWidget {
-  const ProposalView(this.p, {super.key, this.header});
+  const ProposalView(this.p, {super.key, this.header, this.onMoveUp, this.onMoveDown});
   final PlanningProposal p;
+
+  /// Réordonner les arrêts (mode modification, US15).
+  final void Function(int index)? onMoveUp;
+  final void Function(int index)? onMoveDown;
 
   /// Widget affiché tout en haut (ex. carte du trajet, US14).
   final Widget? header;
@@ -181,10 +441,13 @@ class ProposalView extends StatelessWidget {
       children: [
         ?header,
         if (header != null) const SizedBox(height: 12),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 6,
           children: [
             Pill(p.source.label, sourceColors, key: const Key('proposal_source')),
-            const Spacer(),
             Text(plural(p.stops.length, 'arrêt'),
                 style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
           ],
@@ -297,7 +560,7 @@ class ProposalView extends StatelessWidget {
             style: TextStyle(
                 fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
         const SizedBox(height: 10),
-        StopList(p),
+        StopList(p, onMoveUp: onMoveUp, onMoveDown: onMoveDown),
         if (p.deferred.isNotEmpty) ...[
           const SizedBox(height: 12),
           InfoBox(

@@ -11,10 +11,13 @@ import '../features/auth/data/demo_auth_repository.dart';
 import '../features/auth/data/firebase_auth_repository.dart';
 import '../features/auth/domain/app_user.dart';
 import '../features/auth/domain/auth_repository.dart';
+import '../features/planning/data/demo_collections_repository.dart';
 import '../features/planning/data/demo_resources_repository.dart';
+import '../features/planning/data/firebase_collections_repository.dart';
 import '../features/planning/data/firebase_ai_call.dart';
 import '../features/planning/data/firebase_resources_repository.dart';
 import '../features/planning/domain/ai_planning.dart';
+import '../features/planning/domain/collection.dart';
 import '../features/planning/domain/heuristic_planner.dart';
 import '../features/planning/domain/planning.dart';
 import '../features/planning/domain/resources.dart';
@@ -41,6 +44,9 @@ final userAdminRepositoryProvider = Provider<UserAdminRepository>(
 final resourcesRepositoryProvider = Provider<ResourcesRepository>(
     (ref) => throw UnimplementedError('resourcesRepositoryProvider non configuré'));
 
+final collectionsRepositoryProvider = Provider<CollectionsRepository>(
+    (ref) => throw UnimplementedError('collectionsRepositoryProvider non configuré'));
+
 /// Planification (US13) : heuristique locale en mode démo ; en mode
 /// Firebase, Gemini via la Cloud Function avec l'heuristique en secours.
 final planningServiceProvider =
@@ -56,6 +62,7 @@ List<Override> demoOverrides(DemoDatabase db) => [
       returnsRepositoryProvider.overrideWithValue(DemoReturnsRepository(db)),
       userAdminRepositoryProvider.overrideWithValue(DemoUserAdminRepository(db)),
       resourcesRepositoryProvider.overrideWithValue(DemoResourcesRepository(db)),
+      collectionsRepositoryProvider.overrideWithValue(DemoCollectionsRepository(db)),
     ];
 
 /// Branche les dépôts Firebase (Firebase.initializeApp déjà appelé).
@@ -68,6 +75,7 @@ List<Override> firebaseOverrides() {
     returnsRepositoryProvider.overrideWithValue(FirebaseReturnsRepository(db)),
     userAdminRepositoryProvider.overrideWithValue(FirebaseUserAdminRepository(db)),
     resourcesRepositoryProvider.overrideWithValue(FirebaseResourcesRepository(db)),
+    collectionsRepositoryProvider.overrideWithValue(FirebaseCollectionsRepository(db)),
     planningServiceProvider.overrideWithValue(FallbackPlanningService(
       AiPlanningService(firebasePlanCollectionCall(
           FirebaseFunctions.instanceFor(region: functionsRegion))),
@@ -119,3 +127,9 @@ final zoneGroupsProvider = Provider<AsyncValue<List<ZoneGroup>>>((ref) {
   if (r == null || s == null) return const AsyncValue.loading();
   return AsyncValue.data(groupByZone(r, {for (final store in s) store.id: store}));
 });
+
+final collectionsProvider = StreamProvider<List<Collection>>(
+    (ref) => ref.watch(collectionsRepositoryProvider).watchCollections());
+
+final collectionProvider = StreamProvider.family<Collection?, String>(
+    (ref, id) => ref.watch(collectionsRepositoryProvider).watchCollection(id));

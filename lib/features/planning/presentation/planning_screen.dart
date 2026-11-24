@@ -6,6 +6,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../review/presentation/supplier_home_screen.dart';
+import '../domain/collection.dart';
 import '../domain/zone_groups.dart';
 
 /// Collectes à planifier : demandes validées regroupées par zone (US12).
@@ -15,6 +16,12 @@ class PlanningScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final groups = ref.watch(zoneGroupsProvider);
+    final today = DateTime.now();
+    final upcoming = (ref.watch(collectionsProvider).value ?? const <Collection>[])
+        .where((c) =>
+            c.status == CollectionStatus.accepted &&
+            !c.date.isBefore(DateTime(today.year, today.month, today.day)))
+        .toList();
     return Scaffold(
       appBar: const BigAppBar(
         overline: 'Responsable logistique',
@@ -40,7 +47,7 @@ class PlanningScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text('Demandes validées par zone',
+              const Text('Demandes validées à planifier, par zone',
                   style: TextStyle(
                       fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
               const SizedBox(height: 10),
@@ -51,6 +58,17 @@ class PlanningScreen extends ConsumerWidget {
                   message: 'Les demandes validées et pas encore planifiées '
                       'apparaîtront ici, regroupées par zone.',
                 ),
+              if (upcoming.isNotEmpty) ...[
+                const Text('Collectes planifiées',
+                    style: TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                const SizedBox(height: 10),
+                for (final c in upcoming) ...[
+                  _CollectionTile(c),
+                  const SizedBox(height: 10),
+                ],
+                const SizedBox(height: 10),
+              ],
               for (final g in list) ...[
                 ZoneGroupCard(
                   g,
@@ -71,6 +89,59 @@ class PlanningScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _CollectionTile extends StatelessWidget {
+  const _CollectionTile(this.c);
+  final Collection c;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('collection_${c.id}'),
+          onTap: () => context.push('/fournisseur/collectes/${c.id}'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                      color: const Color(0xFFEDE9FE),
+                      borderRadius: BorderRadius.circular(10)),
+                  child: const Icon(Icons.local_shipping_outlined,
+                      size: 20, color: Color(0xFF6D28D9)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${formatLongDate(c.date)} · ${c.zone}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink)),
+                      const SizedBox(height: 2),
+                      Text(
+                          '${c.driverName} · ${c.vehiclePlate} · '
+                          '${plural(c.stops.length, 'arrêt')} · ${c.totalParcels} colis',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppColors.ink3),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 /// Carte d'un groupe : zone, total de colis et demandes du groupe.

@@ -143,6 +143,7 @@ class FirebaseReturnsRepository implements ReturnsRepository {
       parcels: (m['parcels'] as num?)?.toInt() ?? 0,
       comment: m['comment'] as String?,
       supplierNote: m['supplierNote'] as String?,
+      collectionId: m['collectionId'] as String?,
       history: [
         for (final h in (m['history'] as List? ?? const []))
           StatusChange(

@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retoulink/features/auth/domain/app_user.dart';
 import 'package:retoulink/features/planning/domain/ai_planning.dart';
+import 'package:retoulink/features/planning/domain/collection.dart';
 import 'package:retoulink/features/planning/domain/geo.dart';
 import 'package:retoulink/features/planning/domain/heuristic_planner.dart';
 import 'package:retoulink/features/planning/domain/planning.dart';
 import 'package:retoulink/features/planning/domain/resources.dart';
+import 'package:retoulink/features/returns/domain/return_request.dart';
 
 const _depot = Depot(name: 'Dépôt', address: 'Gabès', lat: 33.918, lng: 10.095);
 
@@ -243,6 +246,48 @@ void main() {
         const HeuristicPlanner(),
       );
       expect((await ok.propose(_input(stops))).source, PlanningSource.ai);
+    });
+  });
+
+  group('Validée → Planifiée (US15)', () {
+    ReturnRequest req(ReturnStatus status) => ReturnRequest(
+          id: '1', ref: 'RET-0001', storeId: 's', storeName: 'Magasin', createdBy: 'u',
+          createdAt: DateTime(2026, 11, 20), status: status, items: const [], parcels: 5);
+
+    final p = const HeuristicPlanner().plan(_input([_stop('1', 33.6333, 10.2967, 5)]));
+    final c = Collection.fromProposal(p, id: 'col-1', by: 'Logistique', at: _now);
+
+    test('une demande validée passe « Planifiée » avec une entrée d\'historique', () {
+      final r = req(ReturnStatus.approved);
+      final change = decidePlanning(r, c, by: 'Logistique');
+      expect(change.status, ReturnStatus.planned);
+      expect(change.note, contains('jeudi 26 novembre 2026'));
+      final planned = r.planned(change, c.id);
+      expect(planned.status, ReturnStatus.planned);
+      expect(planned.collectionId, 'col-1');
+      expect(planned.history.last, change);
+    });
+
+    test('seule une demande validée peut être planifiée', () {
+      for (final s in ReturnStatus.values.where((s) => s != ReturnStatus.approved)) {
+        expect(() => decidePlanning(req(s), c, by: 'x'), throwsA(isA<PlanningException>()),
+            reason: s.name);
+      }
+    });
+
+    test('la collecte reprend la proposition (arrêts, horaires, remplissage)', () {
+      expect(c.status, CollectionStatus.accepted);
+      expect(c.stops.single.order, 1);
+      expect(c.stops.single.plannedTime, formatClock(p.plannedMinutes.first));
+      expect(c.fillRate, closeTo(p.fillRate, 1e-9));
+      expect(c.day, '2026-11-26');
+      final busy = busyFrom([c]);
+      expect(busy.drivers[DateTime(2026, 11, 26)], {c.driverId});
+    });
+
+    test('seul le responsable logistique accepte une proposition', () {
+      const store = AppUser(id: 'm', name: 'M', email: 'm@x.tn', role: UserRole.store);
+      expect(() => checkCanAccept(p, store, now: _now), throwsA(isA<PlanningException>()));
     });
   });
 }

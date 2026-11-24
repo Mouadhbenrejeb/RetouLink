@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retoulink/core/widgets/app_button.dart';
 import 'package:retoulink/features/auth/domain/app_user.dart';
+import 'package:retoulink/features/planning/domain/planning.dart';
 import 'package:retoulink/features/returns/domain/return_request.dart';
 
 import '../support/app_harness.dart';
@@ -243,5 +245,91 @@ void main() {
             of: find.byKey(const Key('proposal_duration')),
             matching: find.textContaining('min')),
         findsOneWidget);
+  });
+
+  Future<void> openProposal(WidgetTester tester, String zone) async {
+    await loginAs(tester, 'fournisseur@retoulink.tn');
+    await tester.tap(find.text('Collectes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('plan_$zone')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('logistique : accepter la proposition (US15)', (tester) async {
+    final db = await pumpDemoApp(tester);
+    await openProposal(tester, 'Gabès Nord');
+    await tester.tap(find.byKey(const Key('accept_proposal')));
+    await tester.pumpAndSettle();
+
+    expect(pageTitle(tester), 'Collectes');
+    expect(db.collections, hasLength(1));
+    expect(db.requests['req-135']!.status, ReturnStatus.planned);
+    expect(db.requests['req-137']!.status, ReturnStatus.planned);
+    expect(find.byKey(const Key('zone_Gabès Nord')), findsNothing);
+    expect(find.text('Collectes planifiées'), findsOneWidget);
+
+    // Détail de la collecte.
+    await tester.tap(find.byKey(Key('collection_${db.collections.keys.single}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Magasin Ghannouch'), findsOneWidget);
+    expect(find.byKey(const Key('route_map')), findsOneWidget);
+  });
+
+  testWidgets('logistique : modifier véhicule et ordre, capacité vérifiée (US15)',
+      (tester) async {
+    final db = await pumpDemoApp(tester);
+    await openProposal(tester, 'Mareth – Médenine');
+    await tester.tap(find.byKey(const Key('modify_proposal')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('edit_panel')), findsOneWidget);
+
+    // Fourgonnette de 8 colis pour 9 colis : refus, bouton désactivé.
+    await tester.tap(find.byKey(const Key('edit_vehicle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('214 TU 5871 · 8 colis').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('proposal_errors')), findsOneWidget);
+    expect(find.textContaining('Capacité dépassée'), findsOneWidget);
+    final accept = tester.widget<AppButton>(find.byKey(const Key('accept_proposal')));
+    expect(accept.onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('edit_vehicle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('225 TU 1046 · 30 colis').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('proposal_errors')), findsNothing);
+
+    // Médenine en premier.
+    await tester.scrollUntilVisible(find.byKey(const Key('stop_down_0')), 200);
+    await tester.tap(find.byKey(const Key('stop_down_0')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(
+            of: find.byKey(const Key('stop_0')),
+            matching: find.text('Magasin Médenine Nord')),
+        findsOneWidget);
+    expect(find.text('Modifiée par la logistique'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('accept_proposal')));
+    await tester.pumpAndSettle();
+    final c = db.collections.values.single;
+    expect(c.vehicleId, 'veh-isuzu');
+    expect(c.source, PlanningSource.manual);
+    expect(c.stops.first.storeName, 'Magasin Médenine Nord');
+    expect(db.requests['req-139']!.status, ReturnStatus.planned);
+  });
+
+  testWidgets('logistique : refuser la proposition (US15)', (tester) async {
+    final db = await pumpDemoApp(tester);
+    await openProposal(tester, 'El Hamma');
+    await tester.tap(find.byKey(const Key('refuse_proposal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm_refuse')));
+    await tester.pumpAndSettle();
+
+    expect(pageTitle(tester), 'Collectes');
+    expect(db.collections, isEmpty);
+    expect(db.requests['req-138']!.status, ReturnStatus.approved);
+    await tester.scrollUntilVisible(find.byKey(const Key('zone_El Hamma')), 200);
+    expect(find.byKey(const Key('zone_El Hamma')), findsOneWidget);
   });
 }
