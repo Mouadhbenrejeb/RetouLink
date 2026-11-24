@@ -136,10 +136,12 @@ void main() {
     test('un visiteur non connecté est envoyé vers la connexion', () {
       expect(roleRedirect(null, '/magasin'), '/login');
       expect(roleRedirect(null, '/login'), isNull);
+      expect(roleRedirect(null, '/login/mot-de-passe'), isNull);
     });
 
     test("un utilisateur connecté arrive dans l'espace de son rôle", () {
       expect(roleRedirect(store, '/login'), '/magasin');
+      expect(roleRedirect(store, '/login/mot-de-passe'), '/magasin');
       expect(roleRedirect(store, '/magasin/nouvelle'), isNull);
     });
 

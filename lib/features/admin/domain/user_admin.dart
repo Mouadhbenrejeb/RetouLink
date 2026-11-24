@@ -1,4 +1,5 @@
 import '../../auth/domain/app_user.dart';
+import '../../auth/domain/auth_repository.dart';
 
 /// Magasin (`stores/{id}`). Les coordonnées serviront à la planification IA.
 class Store {
@@ -47,8 +48,7 @@ class NewUserInput {
   List<String> validate() {
     final errors = <String>[];
     if (name.trim().isEmpty) errors.add('Le nom est obligatoire.');
-    final mail = email.trim();
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(mail)) {
+    if (!isValidEmail(email)) {
       errors.add("L'adresse e-mail n'est pas valide.");
     }
     if (password.length < 6) {
