@@ -189,4 +189,34 @@ void main() {
     expect(find.textContaining('RET-0148'), findsNothing);
     expect(find.textContaining('RET-0132'), findsNothing);
   });
+
+  testWidgets('logistique : proposition de planification (US13)', (tester) async {
+    await pumpDemoApp(tester);
+    await loginAs(tester, 'fournisseur@retoulink.tn');
+    await tester.tap(find.text('Collectes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plan_Mareth – Médenine')));
+    await tester.pumpAndSettle();
+
+    // 9 colis : la fourgonnette (8) ne suffit pas, le Master (15) est retenu.
+    expect(find.descendant(
+            of: find.byKey(const Key('proposal_vehicle')),
+            matching: find.text('198 TU 3302')),
+        findsOneWidget);
+    expect(find.text('9 / 15 colis · 60 %'), findsOneWidget);
+    expect(find.descendant(
+            of: find.byKey(const Key('proposal_driver')), matching: find.text('Karim B.')),
+        findsOneWidget);
+    expect(find.text('Heuristique locale'), findsOneWidget);
+    // Mareth, plus proche du dépôt, avant Médenine.
+    expect(find.descendant(
+            of: find.byKey(const Key('stop_0')), matching: find.text('Magasin Mareth')),
+        findsOneWidget);
+    expect(find.descendant(
+            of: find.byKey(const Key('stop_1')),
+            matching: find.text('Magasin Médenine Nord')),
+        findsOneWidget);
+    expect(find.byKey(const Key('proposal_distance')), findsOneWidget);
+    expect(find.byKey(const Key('proposal_duration')), findsOneWidget);
+  });
 }
