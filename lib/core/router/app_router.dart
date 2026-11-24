@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/admin/presentation/admin_home_screen.dart';
 import '../../features/admin/presentation/create_user_screen.dart';
+import '../../features/admin/presentation/edit_user_screen.dart';
 import '../../features/auth/domain/app_user.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
@@ -112,6 +113,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const AdminHomeScreen(),
         routes: [
           GoRoute(path: 'nouveau', builder: (_, _) => const CreateUserScreen()),
+          GoRoute(
+            path: 'utilisateur/:id',
+            builder: (_, state) =>
+                EditUserScreen(userId: state.pathParameters['id']!),
+          ),
         ],
       ),
     ],

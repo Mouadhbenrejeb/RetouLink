@@ -127,13 +127,18 @@ class _UserRow extends StatelessWidget {
       .join();
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
+  Widget build(BuildContext context) => Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.divider),
+          side: const BorderSide(color: AppColors.divider),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('user_${u.email}'),
+          onTap: () => context.push('/admin/utilisateur/${u.id}'),
+          child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
             Container(
@@ -169,6 +174,8 @@ class _UserRow extends StatelessWidget {
             const SizedBox(width: 8),
             RoleBadge(u.role),
           ],
+        ),
+          ),
         ),
       );
 }

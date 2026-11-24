@@ -181,4 +181,37 @@ void main() {
           throwsA(isA<ReturnValidationException>()));
     });
   });
+
+  group('Modification de compte (US20)', () {
+    const admin =
+        AppUser(id: 'a', name: 'Admin', email: 'a@x.tn', role: UserRole.admin);
+    const driver =
+        AppUser(id: 'd', name: 'Karim', email: 'd@x.tn', role: UserRole.driver);
+
+    test("l'administrateur ne peut pas se désactiver lui-même", () {
+      const update = UserUpdate(role: UserRole.admin, active: false);
+      expect(update.validate(target: admin, admin: admin).join(),
+          contains('désactiver votre propre compte'));
+    });
+
+    test("l'administrateur ne peut pas changer son propre rôle", () {
+      const update = UserUpdate(role: UserRole.driver, active: true);
+      expect(update.validate(target: admin, admin: admin), isNotEmpty);
+    });
+
+    test('désactiver un autre compte et changer son rôle', () {
+      const update =
+          UserUpdate(role: UserRole.store, storeId: 'store-gabes', active: false);
+      expect(update.validate(target: driver, admin: admin), isEmpty);
+      final updated = update.applyTo(driver);
+      expect(updated.role, UserRole.store);
+      expect(updated.storeId, 'store-gabes');
+      expect(updated.active, isFalse);
+    });
+
+    test('un compte Magasin doit garder un magasin', () {
+      const update = UserUpdate(role: UserRole.store, active: true);
+      expect(update.validate(target: driver, admin: admin), isNotEmpty);
+    });
+  });
 }
