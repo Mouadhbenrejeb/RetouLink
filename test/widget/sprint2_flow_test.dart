@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retoulink/features/returns/domain/return_request.dart';
 
 import '../support/app_harness.dart';
 
@@ -44,5 +45,36 @@ void main() {
     expect(find.textContaining('Magasin Gabès Centre ·'), findsOneWidget);
     expect(find.text('Merci de préciser le numéro de lot du yaourt nature 500 g.'),
         findsOneWidget);
+  });
+
+  testWidgets('magasin : corriger puis renvoyer une demande (US07)', (tester) async {
+    final db = await pumpDemoApp(tester);
+    await loginAs(tester, 'magasin@retoulink.tn');
+
+    // Une demande validée n'est pas modifiable.
+    await tester.tap(find.byKey(const Key('store_request_RET-0141')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('edit_request')), findsNothing);
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('store_request_RET-0146')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit_request')));
+    await tester.pumpAndSettle();
+    expect(find.text('Corriger RET-0146'), findsOneWidget);
+    expect(find.byKey(const Key('correction_note')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('item_ref_0')), 'Lot 2611-B');
+    await tester.tap(find.byKey(const Key('submit_request')));
+    await tester.pumpAndSettle();
+
+    final r = db.requests['req-146']!;
+    expect(r.status, ReturnStatus.pending);
+    expect(r.items.single.productRef, 'Lot 2611-B');
+    // Retour au détail : plus de bouton de correction, historique complété.
+    expect(find.text('RET-0146'), findsOneWidget);
+    expect(find.byKey(const Key('edit_request')), findsNothing);
+    expect(find.text('Demande corrigée et renvoyée.'), findsOneWidget);
   });
 }

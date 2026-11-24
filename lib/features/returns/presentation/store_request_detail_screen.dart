@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
@@ -27,6 +28,19 @@ class StoreRequestDetailScreen extends ConsumerWidget {
             ? const Center(child: Text('Demande introuvable.'))
             : _Body(r),
       ),
+      bottomNavigationBar: r != null && r.status.canBeEdited
+          ? ActionBar(
+              children: [
+                AppButton(
+                  key: const Key('edit_request'),
+                  label: 'Corriger et renvoyer',
+                  icon: Icons.edit_outlined,
+                  onPressed: () =>
+                      context.push('/magasin/demande/${r.id}/corriger'),
+                ),
+              ],
+            )
+          : null,
     );
   }
 }

@@ -18,4 +18,8 @@ abstract class ReturnsRepository {
   /// Enregistre une décision du fournisseur (statut, remarque, historique).
   /// Doit refuser si la demande n'est plus en attente.
   Future<void> applyReview(String requestId, StatusChange change);
+
+  /// Enregistre la correction d'une demande « À corriger » et la renvoie
+  /// « En attente » (US07). Lève [ReturnValidationException] sinon.
+  Future<void> resubmitRequest(String requestId, ReturnDraft draft, AppUser author);
 }
