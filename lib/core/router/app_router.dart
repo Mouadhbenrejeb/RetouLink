@@ -8,6 +8,7 @@ import '../../features/admin/presentation/admin_home_screen.dart';
 import '../../features/admin/presentation/create_user_screen.dart';
 import '../../features/auth/domain/app_user.dart';
 import '../../features/auth/domain/auth_repository.dart';
+import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/driver/presentation/driver_home_screen.dart';
 import '../../features/returns/presentation/new_return_screen.dart';
@@ -44,9 +45,10 @@ class AuthStateListenable extends ChangeNotifier {
 @visibleForTesting
 String? roleRedirect(AppUser? user, String location) {
   const login = '/login';
-  if (user == null) return location == login ? null : login;
+  final onLoginPages = location == login || location.startsWith('$login/');
+  if (user == null) return onLoginPages ? null : login;
   final home = user.role.homePath;
-  if (location == login) return home;
+  if (onLoginPages) return home;
   final allowed = location == home || location.startsWith('$home/');
   return allowed ? null : home;
 }
@@ -60,7 +62,17 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: auth,
     redirect: (context, state) => roleRedirect(auth.user, state.matchedLocation),
     routes: [
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/login',
+        builder: (_, _) => const LoginScreen(),
+        routes: [
+          GoRoute(
+            path: 'mot-de-passe',
+            builder: (_, state) =>
+                ForgotPasswordScreen(initialEmail: state.extra as String?),
+          ),
+        ],
+      ),
       GoRoute(
         path: UserRole.store.homePath,
         builder: (_, _) => const StoreHomeScreen(),

@@ -47,6 +47,24 @@ class FirebaseAuthRepository implements AuthRepository {
     await _auth.signOut();
   }
 
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    if (!isValidEmail(email)) {
+      throw const AuthException("L'adresse e-mail n'est pas valide.");
+    }
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      // « user-not-found » est ignoré : la réponse reste la même que le
+      // compte existe ou non.
+      if (e.code == 'invalid-email' ||
+          e.code == 'network-request-failed' ||
+          e.code == 'too-many-requests') {
+        throw AuthException(_message(e.code));
+      }
+    }
+  }
+
   Future<AppUser?> _loadActiveProfile(String uid) async {
     final doc = await _db.collection('users').doc(uid).get();
     final data = doc.data();
