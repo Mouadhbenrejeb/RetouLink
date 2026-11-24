@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retoulink/core/router/app_router.dart';
 import 'package:retoulink/features/admin/domain/user_admin.dart';
 import 'package:retoulink/features/auth/domain/app_user.dart';
+import 'package:retoulink/features/planning/domain/resources.dart';
 import 'package:retoulink/features/returns/domain/return_draft.dart';
 import 'package:retoulink/features/returns/domain/return_request.dart';
 import 'package:retoulink/features/review/domain/review_decision.dart';
@@ -212,6 +213,29 @@ void main() {
     test('un compte Magasin doit garder un magasin', () {
       const update = UserUpdate(role: UserRole.store, active: true);
       expect(update.validate(target: driver, admin: admin), isNotEmpty);
+    });
+  });
+
+  group('Ressources de planification (US21)', () {
+    test('un véhicule a une immatriculation et une capacité', () {
+      const ok = Vehicle(id: '', plate: '214 TU 5871', label: 'Fourgon', capacityParcels: 8);
+      expect(ok.validate(), isEmpty);
+      const bad = Vehicle(id: '', plate: ' ', label: '', capacityParcels: 0);
+      expect(bad.validate(), hasLength(2));
+    });
+
+    test('un magasin a une adresse, une zone et des coordonnées GPS', () {
+      const ok = Store(
+          id: 's', name: 'Magasin', address: 'Gabès', lat: 33.88, lng: 10.09, zone: 'Gabès Ville');
+      expect(validateStore(ok), isEmpty);
+      const bad = Store(id: 's', name: '', address: '', lat: 120, lng: 10);
+      expect(validateStore(bad), hasLength(4));
+    });
+
+    test('téléphone du chauffeur', () {
+      expect(const DriverProfile(id: 'd', name: 'K', phone: '+216 98 123 456').validate(),
+          isEmpty);
+      expect(const DriverProfile(id: 'd', name: 'K', phone: 'abc').validate(), isNotEmpty);
     });
   });
 }

@@ -1,7 +1,8 @@
 import '../../auth/domain/app_user.dart';
 import '../../auth/domain/auth_repository.dart';
 
-/// Magasin (`stores/{id}`). Les coordonnées serviront à la planification IA.
+/// Magasin (`stores/{id}`). La zone et les coordonnées GPS servent au
+/// regroupement et à la planification des collectes (US12, US13).
 class Store {
   const Store({
     required this.id,
@@ -9,6 +10,7 @@ class Store {
     required this.address,
     required this.lat,
     required this.lng,
+    this.zone = '',
   });
 
   final String id;
@@ -17,8 +19,19 @@ class Store {
   final double lat;
   final double lng;
 
-  Map<String, dynamic> toMap() =>
-      {'name': name, 'address': address, 'lat': lat, 'lng': lng};
+  /// Zone géographique, ex. « Gabès Nord ».
+  final String zone;
+
+  Store copyWith({String? id}) => Store(
+      id: id ?? this.id, name: name, address: address, lat: lat, lng: lng, zone: zone);
+
+  Map<String, dynamic> toMap() => {
+        'name': name.trim(),
+        'address': address.trim(),
+        'lat': lat,
+        'lng': lng,
+        'zone': zone.trim(),
+      };
 
   factory Store.fromMap(String id, Map<String, dynamic> map) => Store(
         id: id,
@@ -26,6 +39,7 @@ class Store {
         address: map['address'] as String? ?? '',
         lat: (map['lat'] as num?)?.toDouble() ?? 0,
         lng: (map['lng'] as num?)?.toDouble() ?? 0,
+        zone: map['zone'] as String? ?? '',
       );
 }
 

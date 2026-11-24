@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../theme/app_theme.dart';
 import 'common_widgets.dart';
 
-/// Onglet de la barre de navigation. Sans [onTap], un message
+/// Onglet de la barre de navigation. Sans [path], un message
 /// [unavailableMessage] est affiché (fonction d'un sprint futur).
 class NavItem {
   const NavItem({
     required this.icon,
     required this.selectedIcon,
     required this.label,
+    this.path,
     this.unavailableMessage = 'Disponible au prochain sprint',
   });
+
+  /// Route ouverte par l'onglet.
+  final String? path;
 
   final IconData icon;
   final IconData selectedIcon;
@@ -33,7 +38,13 @@ class AppBottomNav extends StatelessWidget {
         child: NavigationBar(
           selectedIndex: selectedIndex,
           onDestinationSelected: (i) {
-            if (i != selectedIndex) showMessage(context, items[i].unavailableMessage);
+            if (i == selectedIndex) return;
+            final path = items[i].path;
+            if (path != null) {
+              context.go(path);
+            } else {
+              showMessage(context, items[i].unavailableMessage);
+            }
           },
           destinations: [
             for (final item in items)

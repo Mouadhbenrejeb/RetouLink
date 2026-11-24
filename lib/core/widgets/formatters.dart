@@ -39,3 +39,7 @@ String plural(int n, String singular, [String? pluralForm]) =>
 String requestSummary(ReturnRequest r) =>
     '${plural(r.items.length, 'produit')} · ${plural(r.totalUnits, 'unité')} · '
     '${r.parcels} colis';
+
+/// « 33.8815, 10.0982 »
+String formatCoordinates(double lat, double lng) =>
+    '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';

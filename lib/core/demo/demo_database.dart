@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../features/admin/domain/user_admin.dart';
 import '../../features/auth/domain/app_user.dart';
+import '../../features/planning/domain/resources.dart';
 import '../../features/returns/domain/return_request.dart';
 
 /// Mot de passe de tous les comptes de démonstration.
@@ -13,6 +14,19 @@ class DemoAccount {
   final String password;
 }
 
+/// Zones géographiques des magasins de démonstration.
+const zoneGabesVille = 'Gabès Ville';
+const zoneGabesNord = 'Gabès Nord';
+const zoneElHamma = 'El Hamma';
+const zoneSud = 'Mareth – Médenine';
+
+/// Informations de planification d'un chauffeur (mode démo).
+class DriverDetails {
+  const DriverDetails({this.phone = '', this.available = true});
+  final String phone;
+  final bool available;
+}
+
 /// Base de données en mémoire utilisée en mode démo (sans projet Firebase).
 /// Chaque modification notifie les flux ouverts, comme Firestore en temps réel.
 class DemoDatabase {
@@ -21,6 +35,11 @@ class DemoDatabase {
   final Map<String, DemoAccount> accounts = {};
   final Map<String, Store> stores = {};
   final Map<String, ReturnRequest> requests = {};
+  final Map<String, Vehicle> vehicles = {};
+
+  /// Téléphone et disponibilité des chauffeurs (par uid).
+  final Map<String, DriverDetails> driverDetails = {};
+  Depot depot = defaultDepot;
   int lastRefNumber = 0;
   AppUser? sessionUser;
 
@@ -62,27 +81,78 @@ class DemoDatabase {
           name: 'Magasin Gabès Centre',
           address: 'Av. Habib Bourguiba, Gabès',
           lat: 33.8815,
-          lng: 10.0982),
+          lng: 10.0982,
+          zone: zoneGabesVille),
       Store(
-          id: 'store-medenine',
-          name: 'Magasin Médenine Nord',
-          address: 'Route de Gabès, Médenine',
-          lat: 33.3549,
-          lng: 10.5055),
-      Store(
-          id: 'store-mareth',
-          name: 'Magasin Mareth',
-          address: 'Centre-ville, Mareth',
-          lat: 33.6333,
-          lng: 10.2967),
+          id: 'store-chenini',
+          name: 'Magasin Chenini',
+          address: 'Route de Chenini, Gabès',
+          lat: 33.8735,
+          lng: 10.0640,
+          zone: zoneGabesVille),
       Store(
           id: 'store-ghannouch',
           name: 'Magasin Ghannouch',
           address: 'Av. de la République, Ghannouch',
           lat: 33.9330,
-          lng: 10.0670),
+          lng: 10.0670,
+          zone: zoneGabesNord),
+      Store(
+          id: 'store-metouia',
+          name: 'Magasin Métouia',
+          address: 'Av. Habib Bourguiba, Métouia',
+          lat: 33.9600,
+          lng: 10.0000,
+          zone: zoneGabesNord),
+      Store(
+          id: 'store-elhamma',
+          name: 'Magasin El Hamma',
+          address: 'Av. de la Liberté, El Hamma',
+          lat: 33.8890,
+          lng: 9.7960,
+          zone: zoneElHamma),
+      Store(
+          id: 'store-mareth',
+          name: 'Magasin Mareth',
+          address: 'Centre-ville, Mareth',
+          lat: 33.6333,
+          lng: 10.2967,
+          zone: zoneSud),
+      Store(
+          id: 'store-medenine',
+          name: 'Magasin Médenine Nord',
+          address: 'Route de Gabès, Médenine',
+          lat: 33.3549,
+          lng: 10.5055,
+          zone: zoneSud),
     ]) {
       db.stores[s.id] = s;
+    }
+
+    for (final v in const [
+      Vehicle(
+          id: 'veh-partner',
+          plate: '214 TU 5871',
+          label: 'Fourgonnette Peugeot Partner',
+          capacityParcels: 8),
+      Vehicle(
+          id: 'veh-master',
+          plate: '198 TU 3302',
+          label: 'Fourgon Renault Master',
+          capacityParcels: 15),
+      Vehicle(
+          id: 'veh-isuzu',
+          plate: '225 TU 1046',
+          label: 'Camion Isuzu 3,5 t',
+          capacityParcels: 30),
+      Vehicle(
+          id: 'veh-daily',
+          plate: '176 TU 9420',
+          label: 'Fourgon Iveco Daily (maintenance)',
+          capacityParcels: 20,
+          active: false),
+    ]) {
+      db.vehicles[v.id] = v;
     }
 
     void account(AppUser u) => db.accounts[u.id] = DemoAccount(u, demoPassword);
@@ -108,6 +178,23 @@ class DemoDatabase {
         name: 'Karim B.',
         email: 'chauffeur@retoulink.tn',
         role: UserRole.driver));
+    account(const AppUser(
+        id: 'u-driver2',
+        name: 'Sami Trabelsi',
+        email: 'chauffeur2@retoulink.tn',
+        role: UserRole.driver));
+    account(const AppUser(
+        id: 'u-driver3',
+        name: 'Hichem Mansouri',
+        email: 'chauffeur3@retoulink.tn',
+        role: UserRole.driver));
+    db.driverDetails['u-driver'] =
+        const DriverDetails(phone: '+216 98 123 456', available: true);
+    db.driverDetails['u-driver2'] =
+        const DriverDetails(phone: '+216 97 654 321', available: true);
+    // En congé : n'est pas proposé à la planification.
+    db.driverDetails['u-driver3'] =
+        const DriverDetails(phone: '+216 55 908 117', available: false);
     account(const AppUser(
         id: 'u-admin',
         name: 'Administrateur',
@@ -255,6 +342,33 @@ class DemoDatabase {
               reason: ReturnReason.unsold),
         ],
       ),
+      // Demandes validées à planifier (US12), une par magasin de la région.
+      for (final (number, storeId, days, parcels, product, ref, qty) in const [
+        (135, 'store-ghannouch', 4, 4, 'Lait demi-écrémé 1 L', 'LD-1000', 24),
+        (137, 'store-metouia', 4, 2, 'Jus d\'orange 1 L', 'JO-100', 10),
+        (138, 'store-elhamma', 5, 3, 'Fromage frais 200 g', 'FF-200', 15),
+        (139, 'store-mareth', 5, 5, 'Eau minérale 1,5 L (pack de 6)', 'EM-156', 20),
+        (142, 'store-medenine', 4, 4, 'Yaourt nature 500 g', 'YN-500', 18),
+        (143, 'store-chenini', 3, 2, 'Beurre doux 250 g', 'BD-250', 8),
+      ])
+        req(
+          number: number,
+          storeId: storeId,
+          createdBy: storeId == 'store-medenine' ? 'u-store2' : 'u-$storeId',
+          at: daysAgo(days, 10),
+          parcels: parcels,
+          items: [
+            ReturnItem(
+                productName: product,
+                productRef: ref,
+                quantity: qty,
+                reason: ReturnReason.unsold),
+          ],
+          later: [
+            StatusChange(
+                status: ReturnStatus.approved, by: supplier, at: daysAgo(days - 1)),
+          ],
+        ),
     ];
     for (final r in seeded) {
       db.requests[r.id] = r;

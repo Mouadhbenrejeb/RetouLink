@@ -7,6 +7,10 @@ import 'package:go_router/go_router.dart';
 import '../../features/admin/presentation/admin_home_screen.dart';
 import '../../features/admin/presentation/create_user_screen.dart';
 import '../../features/admin/presentation/edit_user_screen.dart';
+import '../../features/admin/presentation/fleet_screen.dart';
+import '../../features/admin/presentation/store_form_screen.dart';
+import '../../features/admin/presentation/stores_screen.dart';
+import '../../features/admin/presentation/vehicle_form_screen.dart';
 import '../../features/auth/domain/app_user.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
@@ -117,6 +121,33 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'utilisateur/:id',
             builder: (_, state) =>
                 EditUserScreen(userId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'flotte',
+            builder: (_, _) => const FleetScreen(),
+            routes: [
+              GoRoute(
+                path: 'vehicule/:id',
+                builder: (_, state) {
+                  final id = state.pathParameters['id']!;
+                  return VehicleFormScreen(vehicleId: id == 'nouveau' ? null : id);
+                },
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'magasins',
+            builder: (_, _) => const StoresScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, state) => switch (state.pathParameters['id']!) {
+                  'nouveau' => const StoreFormScreen(),
+                  'depot' => const StoreFormScreen(depot: true),
+                  final id => StoreFormScreen(storeId: id),
+                },
+              ),
+            ],
           ),
         ],
       ),

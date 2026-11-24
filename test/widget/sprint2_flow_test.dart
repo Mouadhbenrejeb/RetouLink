@@ -122,4 +122,47 @@ void main() {
     await loginAs(tester, 'chauffeur@retoulink.tn');
     expect(find.byKey(const Key('login_error')), findsOneWidget);
   });
+
+  testWidgets('admin : véhicules et position des magasins (US21)', (tester) async {
+    final db = await pumpDemoApp(tester);
+    await loginAs(tester, 'admin@retoulink.tn');
+
+    await tester.tap(find.text('Flotte'));
+    await tester.pumpAndSettle();
+    expect(pageTitle(tester), 'Flotte');
+    expect(find.byKey(const Key('vehicle_198 TU 3302')), findsOneWidget);
+    expect(find.text('Hichem Mansouri'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('new_vehicle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save_vehicle')));
+    await tester.pumpAndSettle();
+    expect(find.text("L'immatriculation est obligatoire."), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('vehicle_plate')), '230 TU 7788');
+    await tester.enterText(find.byKey(const Key('vehicle_label')), 'Fourgon Citroën Jumper');
+    await tester.enterText(find.byKey(const Key('vehicle_capacity')), '12');
+    await tester.tap(find.byKey(const Key('save_vehicle')));
+    await tester.pumpAndSettle();
+    expect(pageTitle(tester), 'Flotte');
+    expect(find.byKey(const Key('vehicle_230 TU 7788')), findsOneWidget);
+    expect(db.vehicles.values.any((v) => v.capacityParcels == 12), isTrue);
+
+    // Disponibilité d'un chauffeur.
+    await tester.tap(find.byKey(const Key('driver_available_u-driver2')));
+    await tester.pumpAndSettle();
+    expect(db.driverDetails['u-driver2']!.available, isFalse);
+
+    await tester.tap(find.text('Magasins'));
+    await tester.pumpAndSettle();
+    expect(pageTitle(tester), 'Magasins');
+    await tester.tap(find.byKey(const Key('store_store-elhamma')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('place_lat')), '33,8901');
+    await tester.enterText(find.byKey(const Key('place_lng')), '9.7952');
+    await tester.tap(find.byKey(const Key('save_place')));
+    await tester.pumpAndSettle();
+    expect(db.stores['store-elhamma']!.lat, 33.8901);
+    expect(db.stores['store-elhamma']!.lng, 9.7952);
+    expect(db.stores['store-elhamma']!.zone, 'El Hamma');
+  });
 }
