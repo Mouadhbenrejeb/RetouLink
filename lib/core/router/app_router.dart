@@ -17,6 +17,7 @@ import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/driver/presentation/driver_home_screen.dart';
 import '../../features/planning/presentation/planning_screen.dart';
+import '../../features/planning/presentation/proposal_screen.dart';
 import '../../features/returns/presentation/new_return_screen.dart';
 import '../../features/returns/presentation/store_home_screen.dart';
 import '../../features/returns/presentation/store_request_detail_screen.dart';
@@ -108,7 +109,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) =>
                 ReviewDetailScreen(requestId: state.pathParameters['id']!),
           ),
-          GoRoute(path: 'collectes', builder: (_, _) => const PlanningScreen()),
+          GoRoute(
+            path: 'collectes',
+            builder: (_, _) => const PlanningScreen(),
+            routes: [
+              GoRoute(
+                path: 'proposition',
+                builder: (_, state) =>
+                    ProposalScreen(zone: state.uri.queryParameters['zone'] ?? ''),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(

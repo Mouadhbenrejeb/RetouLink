@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -11,7 +12,11 @@ import '../features/auth/data/firebase_auth_repository.dart';
 import '../features/auth/domain/app_user.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/planning/data/demo_resources_repository.dart';
+import '../features/planning/data/firebase_ai_call.dart';
 import '../features/planning/data/firebase_resources_repository.dart';
+import '../features/planning/domain/ai_planning.dart';
+import '../features/planning/domain/heuristic_planner.dart';
+import '../features/planning/domain/planning.dart';
 import '../features/planning/domain/resources.dart';
 import '../features/planning/domain/zone_groups.dart';
 import '../features/returns/data/demo_returns_repository.dart';
@@ -36,6 +41,11 @@ final userAdminRepositoryProvider = Provider<UserAdminRepository>(
 final resourcesRepositoryProvider = Provider<ResourcesRepository>(
     (ref) => throw UnimplementedError('resourcesRepositoryProvider non configuré'));
 
+/// Planification (US13) : heuristique locale en mode démo ; en mode
+/// Firebase, Gemini via la Cloud Function avec l'heuristique en secours.
+final planningServiceProvider =
+    Provider<PlanningService>((ref) => const HeuristicPlanner());
+
 final reviewServiceProvider = Provider<ReviewService>(
     (ref) => ReviewService(ref.watch(returnsRepositoryProvider)));
 
@@ -58,6 +68,11 @@ List<Override> firebaseOverrides() {
     returnsRepositoryProvider.overrideWithValue(FirebaseReturnsRepository(db)),
     userAdminRepositoryProvider.overrideWithValue(FirebaseUserAdminRepository(db)),
     resourcesRepositoryProvider.overrideWithValue(FirebaseResourcesRepository(db)),
+    planningServiceProvider.overrideWithValue(FallbackPlanningService(
+      AiPlanningService(firebasePlanCollectionCall(
+          FirebaseFunctions.instanceFor(region: functionsRegion))),
+      const HeuristicPlanner(),
+    )),
   ];
 }
 

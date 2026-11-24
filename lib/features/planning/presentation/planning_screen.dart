@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
@@ -51,7 +52,17 @@ class PlanningScreen extends ConsumerWidget {
                       'apparaîtront ici, regroupées par zone.',
                 ),
               for (final g in list) ...[
-                ZoneGroupCard(g),
+                ZoneGroupCard(
+                  g,
+                  action: AppButton(
+                    key: Key('plan_${g.zone}'),
+                    label: 'Proposer une planification',
+                    icon: Icons.auto_awesome_outlined,
+                    variant: AppButtonVariant.outline,
+                    onPressed: () => context.push(
+                        '/fournisseur/collectes/proposition?zone=${Uri.encodeQueryComponent(g.zone)}'),
+                  ),
+                ),
                 const SizedBox(height: 10),
               ],
             ],
