@@ -13,6 +13,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/driver/presentation/driver_home_screen.dart';
 import '../../features/returns/presentation/new_return_screen.dart';
 import '../../features/returns/presentation/store_home_screen.dart';
+import '../../features/returns/presentation/store_request_detail_screen.dart';
 import '../../features/review/presentation/review_detail_screen.dart';
 import '../../features/review/presentation/supplier_home_screen.dart';
 import '../providers.dart';
@@ -78,6 +79,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const StoreHomeScreen(),
         routes: [
           GoRoute(path: 'nouvelle', builder: (_, _) => const NewReturnScreen()),
+          GoRoute(
+            path: 'demande/:id',
+            builder: (_, state) =>
+                StoreRequestDetailScreen(requestId: state.pathParameters['id']!),
+          ),
         ],
       ),
       GoRoute(

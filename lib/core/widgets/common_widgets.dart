@@ -12,6 +12,7 @@ export 'dashed_button.dart';
 export 'filter_chips.dart';
 export 'formatters.dart';
 export 'labeled_field.dart';
+export 'request_widgets.dart';
 export 'stat_card.dart';
 export 'status_badge.dart';
 
