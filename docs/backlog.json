@@ -578,6 +578,7 @@
       "assignee": "SO",
       "moscow": "Should",
       "points": 3,
+      "done": true,
       "title": "Consulter mes collectes attribuées",
       "story": "En tant que chauffeur, je veux voir mes collectes du jour avec l'itinéraire sur la carte afin d'organiser ma tournée.",
       "criteria": [
@@ -593,6 +594,7 @@
       "assignee": "JZ",
       "moscow": "Should",
       "points": 3,
+      "done": true,
       "title": "Mettre à jour le statut d'une collecte",
       "story": "En tant que chauffeur, je veux indiquer « Arrivé », « Collecté » ou « Problème » à chaque arrêt afin que tous suivent l'avancement en temps réel.",
       "criteria": [
@@ -608,6 +610,7 @@
       "assignee": "RN",
       "moscow": "Could",
       "points": 5,
+      "done": true,
       "title": "Notifications push des changements de statut",
       "story": "En tant qu'utilisateur, je veux être notifié quand une demande ou une collecte change de statut afin de réagir rapidement.",
       "criteria": [
@@ -623,6 +626,7 @@
       "assignee": "NR",
       "moscow": "Could",
       "points": 2,
+      "done": true,
       "title": "Filtrer les demandes par statut et magasin",
       "story": "En tant que fournisseur, je veux filtrer les demandes par statut et par magasin afin de trouver rapidement une demande.",
       "criteria": [
@@ -638,6 +642,7 @@
       "assignee": "NR",
       "moscow": "Should",
       "points": 3,
+      "done": true,
       "title": "Recette complète et correction des anomalies"
     },
     {
@@ -648,6 +653,7 @@
       "assignee": "MR",
       "moscow": "Should",
       "points": 2,
+      "done": true,
       "title": "Packaging : APK de démonstration et guide d'installation"
     },
     {
@@ -658,6 +664,7 @@
       "assignee": "AG",
       "moscow": "Must",
       "points": 2,
+      "done": true,
       "title": "Préparer la soutenance et la démonstration finale"
     },
     {

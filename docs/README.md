@@ -10,6 +10,9 @@ Application mobile de gestion des retours fournisseur — ISG Gabès, Master 2 I
 | 4 | [Conception UML](04-conception-uml.md) | Cas d'utilisation, classes, séquences, activités, états (Mermaid) | Semaine 3 |
 | 5 | [Choix techniques et architecture](05-choix-techniques-architecture.md) | Flutter, Firebase, CARTO, Gemini, architecture, règles de sécurité, tests | Semaine 3 |
 | 6 | [Tests utilisateurs](06-tests-utilisateurs.md) | Protocole, scénarios par rôle, questionnaire SUS, tableaux de résultats à remplir | Semaine 3 |
+| 7 | [Recette](07-recette.md) | Cas de test par user story (auto / manuel), résultats, anomalies | Semaine 9 |
+| 8 | [Installation](08-installation.md) | APK, mode démo / Firebase, configuration Firebase, règles, Cloud Functions, comptes de test | Semaine 9 |
+| 9 | [Soutenance](09-soutenance.md) | Plan de présentation, script de démonstration, questions du jury, répartition | Semaine 9 |
 | — | [backlog.json](backlog.json) | Source unique du backlog (synchronisée avec Jira) | — |
 
 ## Équipe

@@ -56,8 +56,18 @@ T01 Espace Jira (Mouadh) · T02 Rôles Scrum (Abdelkader) · T03 Pitch (Abdelkad
 
 Ordre de réalisation : US04 → US08 → US07 → US20 → US21 (données de planification) → US12 → US13 → US14 → US15. Chaque branche part de `develop` et y est fusionnée après `flutter analyze` et `flutter test`.
 
-### Sprint 3 — 20 points
-US16, US17, US18, US11, T17, T18, T19.
+### Sprint 3 — 20 points (terminé)
+| ID | Élément | Pts | Responsable | Branche |
+|---|---|---|---|---|
+| US11 | Filtrer les demandes par statut et magasin | 2 | Nacim Rached | `feature/US11-filtres-demandes` |
+| US16 | Consulter mes collectes attribuées | 3 | Shayma Othmeni | `feature/US16-collectes-chauffeur` |
+| US17 | Mettre à jour le statut d'une collecte | 3 | Jalila Zagrouba | `feature/US17-statut-collecte` |
+| US18 | Notifications des changements de statut | 5 | Raouf Nafkha | `feature/US18-notifications` |
+| T17 | Recette complète et correction des anomalies | 3 | Nacim Rached | `feature/T17-recette` |
+| T18 | Packaging : APK de démonstration et guide d'installation | 2 | Mouadh Rejeb | `feature/T18-packaging` |
+| T19 | Préparer la soutenance et la démonstration finale | 2 | Abdelkader Guesmi | `feature/T19-soutenance` |
+
+Ordre de réalisation : US11 → US16 → US17 (dépend de US16) → US18 (notifications sur les changements de statut de US10, US15 et US17) → T17 → T18 → T19. Documentation du sprint : `feature/docs-sprint3`.
 
 ## 3. Cérémonies Scrum
 
@@ -155,7 +165,30 @@ Vélocité du Sprint 1 (39 points) comparable à la charge du Sprint 2 (36 point
 7. **US15** : « Modifier » → fourgonnette de 8 colis → capacité dépassée, acceptation bloquée → camion Isuzu → « Accepter » → collecte planifiée, demandes « Planifiée » ; *Magasin* Médenine : statut « Planifiée » avec la date de collecte dans l'historique. Refus d'une autre proposition : les demandes restent à planifier.
 8. **Qualité** : `flutter analyze`, `flutter test`, tests de la Cloud Function (`node --test`), règles Firestore.
 
-## 8. Modèle de rétrospective (à remplir après chaque revue)
+## 8. Revue du Sprint 3 (10/12/2026)
+
+**Objectif** : le chauffeur suit sa tournée et met à jour chaque arrêt, le magasin et la logistique suivent l'avancement en temps réel et sont notifiés ; l'application est recettée, packagée (version 1.0.0) et la soutenance est préparée.
+
+| Indicateur | Valeur |
+|---|---|
+| Points engagés | 20 |
+| Points terminés (DoD) | à compléter en revue |
+| Vélocité | à compléter en revue |
+| Stories reportées | à compléter en revue (limite connue : enregistrement des jetons FCM dans l'application, voir US18) |
+
+Recette : [`07-recette.md`](07-recette.md) ; installation : [`08-installation.md`](08-installation.md) ; soutenance : [`09-soutenance.md`](09-soutenance.md).
+
+**Script de démonstration (10 minutes, mode démo, mot de passe `demo123`)**
+
+1. **US11** : *Fournisseur* (`fournisseur@retoulink.tn`) → « Demandes » : « À examiner · 2 », « 2 demandes » → magasin « Magasin Gabès Centre » → « 1 demande » → « Toutes » → « 5 demandes » → « Collectées » → « Aucune demande ».
+2. **US16** : *Chauffeur* (`chauffeur@retoulink.tn`) → « Ma tournée » : collecte d'aujourd'hui, 4 arrêts (08:30, 09:05, 09:45, 10:25) avec adresse et colis, carte CARTO avec dépôt et arrêts numérotés. *Chauffeur 2* (`chauffeur2@retoulink.tn`) : « Aucune collecte attribuée ».
+3. **US17** : arrêt 1 « Je suis arrivé » → « Collecté » (heure affichée, 1 / 4) ; arrêt 2 « Problème » sans commentaire → refusé, puis « Magasin fermé » ; arrêts 3 et 4 collectés → collecte « Terminée ».
+4. **US17 / US18** : *Magasin* (`magasin@retoulink.tn`) → cloche « 2 » → « RET-0125 : Collectée » → détail : statut « Collectée », historique avec l'heure et le chauffeur.
+5. **US17 / US18** : *Fournisseur* → cloche : « colis collectés », « problème signalé », « Tournée terminée » → onglet *Collectes* : badge « Terminée », 4 / 4 arrêts, problème de Chenini.
+6. **US18** : décision du fournisseur sur RET-0145 → *Magasin Médenine* (`medenine@retoulink.tn`) : notification « RET-0145 : Validée » ; « Tout marquer comme lu ».
+7. **T17 / T18** : `flutter analyze`, `flutter test`, `node --test` ; icône RetouLink sur le téléphone, version 1.0.0.
+
+## 9. Modèle de rétrospective (à remplir après chaque revue)
 
 **Sprint :** ____ **Date :** ____ **Participants :** ____
 

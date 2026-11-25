@@ -193,21 +193,25 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 *En tant que chauffeur, je veux voir mes collectes du jour avec l'itinéraire sur la carte afin d'organiser ma tournée.*
 - Les arrêts sont affichés dans l'ordre avec l'heure prévue.
 - Le trajet est visible sur la carte CARTO.
+- *Réalisé* : espace Chauffeur « Ma tournée » : collecte du jour en tête, arrêts numérotés avec heure prévue, adresse et colis, trajet dépôt → arrêts → dépôt sur la carte CARTO, état vide ; collecte du jour de démonstration pour `chauffeur@retoulink.tn`.
 
 **US17 — Mettre à jour le statut d'une collecte** (Should, 3 pts)
 *En tant que chauffeur, je veux indiquer « Arrivé », « Collecté » ou « Problème » à chaque arrêt afin que tous suivent l'avancement en temps réel.*
 - Le magasin et le fournisseur voient le nouveau statut immédiatement.
 - Un problème exige un commentaire.
+- *Réalisé* : « Je suis arrivé » → « Collecté », ou « Problème » avec commentaire obligatoire ; la collecte passe « En cours » puis « Terminée » ; la demande collectée passe « Collectée » avec une entrée d'historique ; avancement visible par le fournisseur (onglet Collectes) et le magasin (détail de la demande), en temps réel ; règles Firestore limitant le chauffeur à sa collecte.
 
 **US18 — Notifications push des changements de statut** (Could, 5 pts)
 *En tant qu'utilisateur, je veux être notifié quand une demande ou une collecte change de statut afin de réagir rapidement.*
 - Notification via Firebase Cloud Messaging.
 - Chaque rôle ne reçoit que les notifications qui le concernent.
+- *Réalisé* : centre de notifications in-app (cloche avec nombre de non lues, liste, ouverture de la demande, tout marquer comme lu) alimenté par `notifications/{id}` à chaque changement de statut ; Cloud Function `sendPushOnNotification` pour le push FCM (plan Blaze). *Reste à faire* : enregistrement des jetons FCM dans l'application.
 
 **US11 — Filtrer les demandes par statut et magasin** (Could, 2 pts)
 *En tant que fournisseur, je veux filtrer les demandes par statut et par magasin afin de trouver rapidement une demande.*
 - Filtres combinables.
 - Le nombre de résultats est affiché.
+- *Réalisé* : puces de statut + liste déroulante des magasins, combinables, compteur « N demandes ».
 
 ### Hors périmètre
 
