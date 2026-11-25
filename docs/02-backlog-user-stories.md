@@ -129,26 +129,30 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 - Un compte Magasin est lié à un magasin.
 - Le nouvel utilisateur apparaît dans la liste des utilisateurs.
 
-### Sprint 2 — Should Have & IA
+### Sprint 2 — Should Have & IA (terminé le 26/11/2026)
 
 **US04 — Réinitialiser mon mot de passe** (Should, 2 pts)
 *En tant qu'utilisateur, je veux recevoir un lien de réinitialisation afin de récupérer l'accès à mon compte.*
 - Un e-mail de réinitialisation est envoyé par Firebase Auth.
 - Un message confirme l'envoi sans révéler si le compte existe.
+- *Réalisé* : écran « Mot de passe oublié » ; `sendPasswordResetEmail` (Firebase), confirmation identique que le compte existe ou non ; envoi simulé en mode démo.
 
 **US07 — Corriger une demande renvoyée** (Should, 3 pts)
 *En tant que magasin, je veux modifier une demande « À corriger » puis la renvoyer afin qu'elle soit réexaminée.*
 - Seules les demandes « À corriger » sont modifiables.
 - Après envoi, le statut redevient « En attente ».
+- *Réalisé* : bouton « Corriger et renvoyer » sur le détail, formulaire prérempli avec la remarque du fournisseur ; règle métier `decideResubmission` + règle Firestore (magasin, `correction` → `pending`).
 
 **US08 — Voir le détail et l'historique d'une demande** (Should, 2 pts)
 *En tant que magasin, je veux voir le détail et l'historique d'une demande afin de comprendre chaque décision.*
 - Chaque changement de statut affiche sa date, son auteur et sa remarque.
+- *Réalisé* : détail d'une demande côté magasin avec la frise de l'historique (widget partagé avec l'écran fournisseur).
 
 **US12 — Regrouper les demandes validées en collectes à planifier** (Should, 5 pts)
 *En tant que responsable logistique, je veux voir les demandes validées regroupées par zone afin de préparer les collectes.*
 - Les demandes validées non planifiées sont listées par zone géographique.
 - Le total de colis par groupe est affiché.
+- *Réalisé* : onglet « Collectes » ; regroupement par zone du magasin (`groupByZone`), total de colis et nombre de magasins, groupes les plus chargés d'abord.
 
 **US13 — Générer une proposition de planification par IA** (Should, 8 pts)
 *En tant que responsable logistique, je veux que l'IA (Gemini 2.5 Flash) propose une date de collecte, un chauffeur, un véhicule et l'ordre des arrêts afin de réduire les trajets et remplir les véhicules.*
@@ -156,27 +160,32 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 - La proposition respecte la capacité du véhicule et la disponibilité du chauffeur.
 - La réponse de l'IA est validée (format JSON) avant affichage.
 - Le taux de remplissage estimé est affiché.
+- *Réalisé* : `PlanningService` avec deux implémentations — Cloud Function `planCollection` (Gemini 2.5 Flash, sortie JSON structurée validée côté serveur puis dans l'application) et heuristique locale déterministe (mode démo et secours automatique). Disponibilité : chauffeur « disponible », véhicule actif, pas déjà affectés ce jour-là ; pas de collecte le dimanche.
 
 **US14 — Afficher le trajet sur une carte CARTO** (Should, 5 pts)
 *En tant que responsable logistique, je veux voir le trajet et les arrêts sur une carte afin de vérifier la proposition.*
 - Fond de carte CARTO, dépôt et magasins numérotés.
 - Distance et durée totales affichées.
+- *Réalisé* : `flutter_map` + tuiles CARTO Voyager, attribution « © OpenStreetMap contributors © CARTO », dépôt et arrêts numérotés, tracé dépôt → arrêts → dépôt ; distance à vol d'oiseau (haversine) et durée estimée (50 km/h + 15 min par arrêt).
 
 **US15 — Accepter, modifier ou refuser la proposition IA** (Should, 5 pts)
 *En tant que responsable logistique, je veux accepter, modifier ou refuser la proposition de l'IA afin de garder la décision finale.*
 - Accepter crée la collecte et passe les demandes à « Planifiée ».
 - Modifier permet de changer date, chauffeur, véhicule et ordre des arrêts.
 - Refuser renvoie les demandes dans la liste à planifier.
+- *Réalisé* : acceptation transactionnelle (collection `collections`, demandes `approved` → `planned` avec historique) ; modification avec recalcul et contrôle de capacité ; refus sans écriture.
 
 **US20 — Modifier le rôle ou désactiver un compte** (Should, 3 pts)
 *En tant qu'administrateur, je veux modifier le rôle d'un compte ou le désactiver afin de gérer les départs et changements de poste.*
 - Un compte désactivé ne peut plus se connecter.
 - L'administrateur ne peut pas se désactiver lui-même.
+- *Réalisé* : écran de modification d'un compte (rôle, magasin, actif) ; contrôle dans le domaine et dans les règles Firestore ; la session Firebase se ferme dès que le compte est désactivé.
 
 **US21 — Gérer les véhicules, chauffeurs et adresses des magasins** (Should, 3 pts)
 *En tant qu'administrateur, je veux enregistrer les véhicules (capacité en colis), les chauffeurs et la position des magasins afin que l'IA dispose des données de planification.*
 - Un véhicule a une immatriculation et une capacité.
 - Un magasin a une adresse et des coordonnées GPS.
+- *Réalisé* : onglets « Flotte » (véhicules, chauffeurs : téléphone, disponibilité) et « Magasins » (adresse, zone, GPS, dépôt) ; données de démo de la région de Gabès.
 
 ### Sprint 3 — Chauffeur, stabilisation & packaging
 
@@ -216,7 +225,7 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 | Sprint 3 – Chauffeur, stabilisation & packaging | 13 | 7 | **20** |
 | Hors périmètre (Won't) | 5 | — | 5 |
 
-La vélocité réelle sera mesurée à la fin du Sprint 1 (points des éléments terminés selon la Definition of Done) et servira à réajuster le contenu des Sprints 2 et 3. Les éléments **Could** sont les premiers retirés si la vélocité est inférieure à la charge prévue.
+Vélocité mesurée (points des éléments terminés selon la Definition of Done) : **39 points** au Sprint 1 (T11 non terminé) et **36 points** au Sprint 2 (toutes les stories). La charge du Sprint 3 (20 points) reste en dessous de la vélocité observée. Les éléments **Could** sont les premiers retirés si la vélocité baisse.
 
 ## 7. Definition of Ready (DoR)
 
