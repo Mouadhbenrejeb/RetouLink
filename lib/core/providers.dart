@@ -131,5 +131,12 @@ final zoneGroupsProvider = Provider<AsyncValue<List<ZoneGroup>>>((ref) {
 final collectionsProvider = StreamProvider<List<Collection>>(
     (ref) => ref.watch(collectionsRepositoryProvider).watchCollections());
 
+/// Collectes attribuées au chauffeur connecté (US16).
+final driverCollectionsProvider = StreamProvider<List<Collection>>((ref) {
+  final uid = ref.watch(currentUserProvider).value?.id;
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(collectionsRepositoryProvider).watchDriverCollections(uid);
+});
+
 final collectionProvider = StreamProvider.family<Collection?, String>(
     (ref, id) => ref.watch(collectionsRepositoryProvider).watchCollection(id));

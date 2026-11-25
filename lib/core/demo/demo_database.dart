@@ -3,8 +3,13 @@ import 'dart:async';
 import '../../features/admin/domain/user_admin.dart';
 import '../../features/auth/domain/app_user.dart';
 import '../../features/planning/domain/collection.dart';
+import '../../features/planning/domain/geo.dart';
+import '../../features/planning/domain/planning.dart';
 import '../../features/planning/domain/resources.dart';
 import '../../features/returns/domain/return_request.dart';
+
+/// Collecte du jour de la démo, attribuée à chauffeur@retoulink.tn (US16).
+const demoTourId = 'col-today';
 
 /// Mot de passe de tous les comptes de démonstration.
 const demoPassword = 'demo123';
@@ -376,6 +381,89 @@ class DemoDatabase {
       db.requests[r.id] = r;
     }
     db.lastRefNumber = 148;
+    db._seedDriverTour(today, daysAgo);
     return db;
+  }
+
+  /// Tournée du jour de Karim B. (US16, US17) : 4 magasins de Gabès,
+  /// demandes « Planifiées » rattachées à la collecte.
+  void _seedDriverTour(DateTime today, DateTime Function(int d, [int h]) daysAgo) {
+    const supplier = 'Responsable logistique';
+    const collectionId = demoTourId;
+    final day = DateTime(today.year, today.month, today.day);
+    final accepted = daysAgo(1, 16);
+    final stopsData = const [
+      (125, 'store-gabes', 'u-store', 2, 'Lait demi-écrémé 1 L', 'LD-1000', 12, '08:30'),
+      (126, 'store-chenini', 'u-store-chenini', 1, 'Beurre doux 250 g', 'BD-250', 6, '09:05'),
+      (127, 'store-ghannouch', 'u-store-ghannouch', 3, 'Jus d\'orange 1 L', 'JO-100', 18, '09:45'),
+      (128, 'store-metouia', 'u-store-metouia', 2, 'Yaourt nature 500 g', 'YN-500', 10, '10:25'),
+    ];
+    final stops = <CollectionStop>[];
+    for (final (i, (number, storeId, author, parcels, product, ref, qty, time))
+        in stopsData.indexed) {
+      final store = stores[storeId]!;
+      final created = daysAgo(4, 9);
+      final id = 'req-$number';
+      requests[id] = ReturnRequest(
+        id: id,
+        ref: formatReturnRef(number),
+        storeId: storeId,
+        storeName: store.name,
+        createdBy: author,
+        createdAt: created,
+        status: ReturnStatus.planned,
+        items: [
+          ReturnItem(
+              productName: product,
+              productRef: ref,
+              quantity: qty,
+              reason: ReturnReason.unsold),
+        ],
+        parcels: parcels,
+        collectionId: collectionId,
+        history: [
+          StatusChange(status: ReturnStatus.pending, by: store.name, at: created),
+          StatusChange(status: ReturnStatus.approved, by: supplier, at: daysAgo(3)),
+          StatusChange(
+              status: ReturnStatus.planned,
+              by: supplier,
+              at: accepted,
+              note: "Collecte d'aujourd'hui · Karim B. · 214 TU 5871"),
+        ],
+      );
+      stops.add(CollectionStop(
+        order: i + 1,
+        requestId: id,
+        ref: formatReturnRef(number),
+        storeId: storeId,
+        storeName: store.name,
+        lat: store.lat,
+        lng: store.lng,
+        parcels: parcels,
+        plannedTime: time,
+        requestedBy: author,
+      ));
+    }
+    final km = tourDistanceKm(GeoPoint(depot.lat, depot.lng),
+        [for (final s in stops) GeoPoint(s.lat, s.lng)]);
+    collections[collectionId] = Collection(
+      id: collectionId,
+      zone: '$zoneGabesVille / $zoneGabesNord',
+      date: day,
+      driverId: 'u-driver',
+      driverName: 'Karim B.',
+      vehicleId: 'veh-partner',
+      vehiclePlate: '214 TU 5871',
+      vehicleCapacity: 8,
+      status: CollectionStatus.accepted,
+      stops: stops,
+      distanceKm: km,
+      durationMin: estimateTourMinutes(km, stops.length),
+      source: PlanningSource.heuristic,
+      depot: depot,
+      createdBy: supplier,
+      createdByUid: 'u-supplier',
+      createdAt: accepted,
+    );
   }
 }
