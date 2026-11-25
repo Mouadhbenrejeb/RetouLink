@@ -93,6 +93,11 @@ Modèle de données Firestore :
 
 Statuts : `pending` (En attente), `approved` (Validée), `rejected` (Refusée), `correction` (À corriger), `planned` (Planifiée), `collected` (Collectée).
 
+## Notifications (US18)
+
+- **Centre de notifications dans l'application** (cloche avec le nombre de non lues dans les espaces Magasin, Fournisseur et Chauffeur) : fonctionne sur le **plan gratuit Spark** et en mode démo. Les notifications sont des documents `notifications/{id}` `{ userId, title, body, requestId?, collectionId?, createdAt, read, createdBy }`, écrits par l'application au moment de chaque changement de statut (décision du fournisseur → magasin ; collecte acceptée → chauffeur et magasins ; arrêt collecté ou en problème, fin de tournée → magasin et logistique). Les règles Firestore ne laissent lire et marquer comme lues que ses propres notifications.
+- **Push FCM** : la Cloud Function `sendPushOnNotification` (`functions/index.js`, déclencheur `onDocumentCreated`) envoie un push à chaque nouveau document, vers les jetons `users/{uid}.fcmTokens`, et retire les jetons invalides. Elle nécessite le **plan Blaze** et un déploiement (`firebase deploy --only functions`). L'application ne contient pas encore `firebase_messaging` : l'enregistrement des jetons d'appareil reste à brancher (la règle `users/{uid}` autorise déjà chacun à écrire ses propres `fcmTokens`).
+
 ## Architecture
 
 Organisation par fonctionnalité, chacune découpée en `domain` (modèles et règles métier, sans Flutter), `data` (dépôts Firebase et démo) et `presentation` (écrans). État et injection : Riverpod ; navigation et gardes de rôle : go_router.

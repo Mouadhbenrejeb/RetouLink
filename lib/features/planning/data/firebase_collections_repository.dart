@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../auth/domain/app_user.dart';
+import '../../notifications/domain/app_notification.dart';
 import '../../driver/domain/tour.dart';
 import '../../returns/domain/return_request.dart';
 import '../domain/collection.dart';
@@ -8,8 +10,21 @@ import '../domain/planning.dart';
 
 /// Collectes dans Cloud Firestore (`collections`).
 class FirebaseCollectionsRepository implements CollectionsRepository {
-  FirebaseCollectionsRepository(this._db);
+  FirebaseCollectionsRepository(this._db, {NotificationsRepository? notifications})
+      : _notifications = notifications;
   final FirebaseFirestore _db;
+
+  /// Notifications des changements de statut (US18), écrites après la
+  /// transaction : un échec n'annule pas la mise à jour.
+  final NotificationsRepository? _notifications;
+
+  Future<void> _notify(List<AppNotification> list) async {
+    try {
+      await _notifications?.send(list);
+    } catch (e) {
+      debugPrint('Notification non envoyée : $e');
+    }
+  }
 
   CollectionReference<Map<String, dynamic>> get _col => _db.collection('collections');
 
@@ -43,9 +58,9 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
   @override
   Future<StopUpdate> updateStop(
       String collectionId, int order, StopAction action, AppUser driver,
-      {String? comment}) {
+      {String? comment}) async {
     final docRef = _col.doc(collectionId);
-    return _db.runTransaction((tx) async {
+    final update = await _db.runTransaction((tx) async {
       final snap = await tx.get(docRef);
       if (!snap.exists) throw TourException('Collecte introuvable : $collectionId');
       final update =
@@ -74,6 +89,8 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
       }
       return update;
     });
+    await _notify(notificationsForStopUpdate(update, driver));
+    return update;
   }
 
   /// Vérifie que le chauffeur et le véhicule sont libres ce jour-là, puis,
@@ -146,6 +163,7 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
         });
       }
     });
+    await _notify(notificationsForCollectionAccepted(collection, by, at: now));
     return collection;
   }
 }

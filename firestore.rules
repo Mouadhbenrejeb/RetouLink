@@ -37,11 +37,17 @@ service cloud.firestore {
             || (isSupplier() && resource.data.role == 'driver'));
       allow create: if isAdmin()
         && request.resource.data.role in ['store', 'supplier', 'driver', 'admin'];
-      allow update: if isAdmin()
+      allow update: if (isAdmin()
         && request.resource.data.role in ['store', 'supplier', 'driver', 'admin']
         && (request.auth.uid != uid
             || (request.resource.data.active == true
-                && request.resource.data.role == 'admin'));
+                && request.resource.data.role == 'admin')))
+        // US18 : chacun enregistre ses jetons d'appareil FCM (push), et rien d'autre.
+        || (signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.fcmTokens is list
+          && request.resource.data.fcmTokens.size() <= 10
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmTokens']));
       allow delete: if false;
     }
 
@@ -149,6 +155,37 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'history']));
 
+      allow delete: if false;
+    }
+
+    // Notifications (US18) : un document par destinataire. Chacun lit et
+    // marque comme lues uniquement les siennes. Elles sont créées au moment
+    // du changement de statut par son auteur : le responsable logistique
+    // (décision, collecte acceptée) ou le chauffeur de la collecte concernée
+    // (arrêt collecté ou en problème). Personne ne les modifie ni ne les
+    // supprime ; la Cloud Function sendPushOnNotification envoie le push FCM.
+    match /notifications/{notificationId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.read == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow create: if (isSupplier()
+          || (hasRole('driver')
+            && request.resource.data.collectionId is string
+            && get(/databases/$(database)/documents/collections/$(request.resource.data.collectionId))
+                 .data.driverId == request.auth.uid))
+        && request.resource.data.keys().hasOnly(['userId', 'title', 'body', 'requestId',
+             'collectionId', 'createdAt', 'read', 'createdBy'])
+        && request.resource.data.userId is string
+        && request.resource.data.userId != request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 500;
       allow delete: if false;
     }
 

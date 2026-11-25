@@ -11,6 +11,9 @@ import '../features/auth/data/demo_auth_repository.dart';
 import '../features/auth/data/firebase_auth_repository.dart';
 import '../features/auth/domain/app_user.dart';
 import '../features/auth/domain/auth_repository.dart';
+import '../features/notifications/data/demo_notifications_repository.dart';
+import '../features/notifications/data/firebase_notifications_repository.dart';
+import '../features/notifications/domain/app_notification.dart';
 import '../features/planning/data/demo_collections_repository.dart';
 import '../features/planning/data/demo_resources_repository.dart';
 import '../features/planning/data/firebase_collections_repository.dart';
@@ -52,30 +55,42 @@ final collectionsRepositoryProvider = Provider<CollectionsRepository>(
 final planningServiceProvider =
     Provider<PlanningService>((ref) => const HeuristicPlanner());
 
-final reviewServiceProvider = Provider<ReviewService>(
-    (ref) => ReviewService(ref.watch(returnsRepositoryProvider)));
+final notificationsRepositoryProvider = Provider<NotificationsRepository>(
+    (ref) => throw UnimplementedError('notificationsRepositoryProvider non configuré'));
+
+final reviewServiceProvider = Provider<ReviewService>((ref) => ReviewService(
+    ref.watch(returnsRepositoryProvider),
+    notifications: ref.watch(notificationsRepositoryProvider)));
 
 /// Branche les dépôts en mémoire (mode démo, tests).
-List<Override> demoOverrides(DemoDatabase db) => [
-      appModeProvider.overrideWithValue(AppMode.demo),
-      authRepositoryProvider.overrideWithValue(DemoAuthRepository(db)),
-      returnsRepositoryProvider.overrideWithValue(DemoReturnsRepository(db)),
-      userAdminRepositoryProvider.overrideWithValue(DemoUserAdminRepository(db)),
-      resourcesRepositoryProvider.overrideWithValue(DemoResourcesRepository(db)),
-      collectionsRepositoryProvider.overrideWithValue(DemoCollectionsRepository(db)),
-    ];
+List<Override> demoOverrides(DemoDatabase db) {
+  final notifications = DemoNotificationsRepository(db);
+  return [
+    appModeProvider.overrideWithValue(AppMode.demo),
+    notificationsRepositoryProvider.overrideWithValue(notifications),
+    authRepositoryProvider.overrideWithValue(DemoAuthRepository(db)),
+    returnsRepositoryProvider.overrideWithValue(DemoReturnsRepository(db)),
+    userAdminRepositoryProvider.overrideWithValue(DemoUserAdminRepository(db)),
+    resourcesRepositoryProvider.overrideWithValue(DemoResourcesRepository(db)),
+    collectionsRepositoryProvider.overrideWithValue(
+        DemoCollectionsRepository(db, notifications: notifications)),
+  ];
+}
 
 /// Branche les dépôts Firebase (Firebase.initializeApp déjà appelé).
 List<Override> firebaseOverrides() {
   final db = FirebaseFirestore.instance;
+  final notifications = FirebaseNotificationsRepository(db);
   return [
     appModeProvider.overrideWithValue(AppMode.firebase),
+    notificationsRepositoryProvider.overrideWithValue(notifications),
     authRepositoryProvider
         .overrideWithValue(FirebaseAuthRepository(FirebaseAuth.instance, db)),
     returnsRepositoryProvider.overrideWithValue(FirebaseReturnsRepository(db)),
     userAdminRepositoryProvider.overrideWithValue(FirebaseUserAdminRepository(db)),
     resourcesRepositoryProvider.overrideWithValue(FirebaseResourcesRepository(db)),
-    collectionsRepositoryProvider.overrideWithValue(FirebaseCollectionsRepository(db)),
+    collectionsRepositoryProvider.overrideWithValue(
+        FirebaseCollectionsRepository(db, notifications: notifications)),
     planningServiceProvider.overrideWithValue(FallbackPlanningService(
       AiPlanningService(firebasePlanCollectionCall(
           FirebaseFunctions.instanceFor(region: functionsRegion))),
@@ -140,3 +155,14 @@ final driverCollectionsProvider = StreamProvider<List<Collection>>((ref) {
 
 final collectionProvider = StreamProvider.family<Collection?, String>(
     (ref, id) => ref.watch(collectionsRepositoryProvider).watchCollection(id));
+
+/// Notifications de l'utilisateur connecté (US18), la plus récente d'abord.
+final notificationsProvider = StreamProvider<List<AppNotification>>((ref) {
+  final uid = ref.watch(currentUserProvider).value?.id;
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(notificationsRepositoryProvider).watchForUser(uid);
+});
+
+/// Nombre de notifications non lues (pastille de la cloche).
+final unreadNotificationsProvider = Provider<int>(
+    (ref) => unreadCount(ref.watch(notificationsProvider).value ?? const []));

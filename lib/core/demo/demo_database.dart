@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../features/admin/domain/user_admin.dart';
 import '../../features/auth/domain/app_user.dart';
+import '../../features/notifications/domain/app_notification.dart';
 import '../../features/planning/domain/collection.dart';
 import '../../features/planning/domain/geo.dart';
 import '../../features/planning/domain/planning.dart';
@@ -43,6 +44,7 @@ class DemoDatabase {
   final Map<String, ReturnRequest> requests = {};
   final Map<String, Vehicle> vehicles = {};
   final Map<String, Collection> collections = {};
+  final Map<String, AppNotification> notifications = {};
 
   /// Téléphone et disponibilité des chauffeurs (par uid).
   final Map<String, DriverDetails> driverDetails = {};
@@ -382,7 +384,40 @@ class DemoDatabase {
     }
     db.lastRefNumber = 148;
     db._seedDriverTour(today, daysAgo);
+    db._seedNotifications(daysAgo);
     return db;
+  }
+
+  /// Notifications de démonstration (US18) : une lue, deux non lues.
+  void _seedNotifications(DateTime Function(int d, [int h]) daysAgo) {
+    for (final n in [
+      AppNotification(
+          userId: 'u-store',
+          title: 'RET-0141 : Validée',
+          body: 'Votre demande a été validée par Responsable logistique.',
+          requestId: 'req-141',
+          createdAt: daysAgo(5),
+          read: true,
+          createdBy: 'u-supplier'),
+      AppNotification(
+          userId: 'u-store',
+          title: 'RET-0146 : À corriger',
+          body: 'Correction demandée : Merci de préciser le numéro de lot du '
+              'yaourt nature 500 g.',
+          requestId: 'req-146',
+          createdAt: daysAgo(2),
+          createdBy: 'u-supplier'),
+      AppNotification(
+          userId: 'u-driver',
+          title: 'Nouvelle collecte attribuée',
+          body: "Aujourd'hui · 4 arrêts · 8 colis · 214 TU 5871",
+          collectionId: demoTourId,
+          createdAt: daysAgo(1, 16),
+          createdBy: 'u-supplier'),
+    ]) {
+      final id = nextId('notif');
+      notifications[id] = n.copyWith(id: id);
+    }
   }
 
   /// Tournée du jour de Karim B. (US16, US17) : 4 magasins de Gabès,

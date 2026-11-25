@@ -5,6 +5,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../admin/domain/user_admin.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../planning/domain/collection.dart';
 import '../../planning/presentation/route_map.dart';
 import '../domain/tour.dart';
@@ -68,7 +69,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
       appBar: BigAppBar(
         overline: user == null ? 'Chauffeur' : 'Chauffeur · ${user.name}',
         title: 'Ma tournée',
-        actions: const [LogoutButton()],
+        actions: const [NotificationBell(), LogoutButton()],
       ),
       bottomNavigationBar: const AppBottomNav(items: [
         NavItem(icon: Icons.map_outlined, selectedIcon: Icons.map, label: 'Tournée'),

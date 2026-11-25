@@ -1,13 +1,13 @@
 {
   "name": "retoulink-functions",
-  "description": "Cloud Functions RetouLink : planification des collectes avec Gemini 2.5 Flash",
+  "description": "Cloud Functions RetouLink : planification des collectes avec Gemini 2.5 Flash et notifications push FCM",
   "private": true,
   "main": "index.js",
   "engines": {
     "node": "22"
   },
   "scripts": {
-    "check": "node --check index.js && node --check planning.js",
+    "check": "node --check index.js && node --check planning.js && node --check notifications.js",
     "test": "node --test",
     "serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
