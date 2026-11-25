@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retoulink/core/router/app_router.dart';
 import 'package:retoulink/features/admin/domain/user_admin.dart';
 import 'package:retoulink/features/auth/domain/app_user.dart';
+import 'package:retoulink/features/planning/domain/resources.dart';
+import 'package:retoulink/features/planning/domain/zone_groups.dart';
 import 'package:retoulink/features/returns/domain/return_draft.dart';
 import 'package:retoulink/features/returns/domain/return_request.dart';
 import 'package:retoulink/features/review/domain/review_decision.dart';
@@ -136,10 +138,12 @@ void main() {
     test('un visiteur non connecté est envoyé vers la connexion', () {
       expect(roleRedirect(null, '/magasin'), '/login');
       expect(roleRedirect(null, '/login'), isNull);
+      expect(roleRedirect(null, '/login/mot-de-passe'), isNull);
     });
 
     test("un utilisateur connecté arrive dans l'espace de son rôle", () {
       expect(roleRedirect(store, '/login'), '/magasin');
+      expect(roleRedirect(store, '/login/mot-de-passe'), '/magasin');
       expect(roleRedirect(store, '/magasin/nouvelle'), isNull);
     });
 
@@ -147,6 +151,124 @@ void main() {
       expect(roleRedirect(store, '/fournisseur'), '/magasin');
       expect(roleRedirect(store, '/admin/nouveau'), '/magasin');
       expect(roleRedirect(store, '/magasinier'), '/magasin');
+    });
+  });
+
+  group('Transitions de statut (US07)', () {
+    test('« À corriger » → « En attente » après correction', () {
+      final r = _request(ReturnStatus.correction);
+      final change = decideResubmission(r, draftFrom(r), by: 'Magasin test');
+      expect(change.status, ReturnStatus.pending);
+      final updated =
+          r.resubmitting(items: r.items, parcels: 3, comment: null, change: change);
+      expect(updated.status, ReturnStatus.pending);
+      expect(updated.parcels, 3);
+      expect(updated.history.last, change);
+    });
+
+    test('seules les demandes « À corriger » sont modifiables', () {
+      for (final s in ReturnStatus.values) {
+        expect(s.canBeEdited, s == ReturnStatus.correction, reason: s.name);
+        if (s == ReturnStatus.correction) continue;
+        expect(() => decideResubmission(_request(s), draftFrom(_request(s)), by: 'x'),
+            throwsA(isA<ReturnValidationException>()),
+            reason: s.name);
+      }
+    });
+
+    test('une correction invalide est refusée', () {
+      expect(
+          () => decideResubmission(_request(ReturnStatus.correction),
+              const ReturnDraft(items: [], parcels: 0), by: 'x'),
+          throwsA(isA<ReturnValidationException>()));
+    });
+  });
+
+  group('Modification de compte (US20)', () {
+    const admin =
+        AppUser(id: 'a', name: 'Admin', email: 'a@x.tn', role: UserRole.admin);
+    const driver =
+        AppUser(id: 'd', name: 'Karim', email: 'd@x.tn', role: UserRole.driver);
+
+    test("l'administrateur ne peut pas se désactiver lui-même", () {
+      const update = UserUpdate(role: UserRole.admin, active: false);
+      expect(update.validate(target: admin, admin: admin).join(),
+          contains('désactiver votre propre compte'));
+    });
+
+    test("l'administrateur ne peut pas changer son propre rôle", () {
+      const update = UserUpdate(role: UserRole.driver, active: true);
+      expect(update.validate(target: admin, admin: admin), isNotEmpty);
+    });
+
+    test('désactiver un autre compte et changer son rôle', () {
+      const update =
+          UserUpdate(role: UserRole.store, storeId: 'store-gabes', active: false);
+      expect(update.validate(target: driver, admin: admin), isEmpty);
+      final updated = update.applyTo(driver);
+      expect(updated.role, UserRole.store);
+      expect(updated.storeId, 'store-gabes');
+      expect(updated.active, isFalse);
+    });
+
+    test('un compte Magasin doit garder un magasin', () {
+      const update = UserUpdate(role: UserRole.store, active: true);
+      expect(update.validate(target: driver, admin: admin), isNotEmpty);
+    });
+  });
+
+  group('Ressources de planification (US21)', () {
+    test('un véhicule a une immatriculation et une capacité', () {
+      const ok = Vehicle(id: '', plate: '214 TU 5871', label: 'Fourgon', capacityParcels: 8);
+      expect(ok.validate(), isEmpty);
+      const bad = Vehicle(id: '', plate: ' ', label: '', capacityParcels: 0);
+      expect(bad.validate(), hasLength(2));
+    });
+
+    test('un magasin a une adresse, une zone et des coordonnées GPS', () {
+      const ok = Store(
+          id: 's', name: 'Magasin', address: 'Gabès', lat: 33.88, lng: 10.09, zone: 'Gabès Ville');
+      expect(validateStore(ok), isEmpty);
+      const bad = Store(id: 's', name: '', address: '', lat: 120, lng: 10);
+      expect(validateStore(bad), hasLength(4));
+    });
+
+    test('téléphone du chauffeur', () {
+      expect(const DriverProfile(id: 'd', name: 'K', phone: '+216 98 123 456').validate(),
+          isEmpty);
+      expect(const DriverProfile(id: 'd', name: 'K', phone: 'abc').validate(), isNotEmpty);
+    });
+  });
+
+  group('Regroupement par zone (US12)', () {
+    ReturnRequest req(String id, String storeId, ReturnStatus status, int parcels) =>
+        ReturnRequest(
+          id: id, ref: id, storeId: storeId, storeName: storeId, createdBy: 'u',
+          createdAt: DateTime(2026, 11, 20), status: status, items: const [],
+          parcels: parcels,
+        );
+    const stores = {
+      'a': Store(id: 'a', name: 'A', address: '', lat: 0, lng: 0, zone: 'Nord'),
+      'b': Store(id: 'b', name: 'B', address: '', lat: 0, lng: 0, zone: 'Nord'),
+      'c': Store(id: 'c', name: 'C', address: '', lat: 0, lng: 0, zone: 'Sud'),
+      'd': Store(id: 'd', name: 'D', address: '', lat: 0, lng: 0),
+    };
+
+    test('seules les demandes validées non planifiées sont regroupées', () {
+      final groups = groupByZone([
+        req('1', 'a', ReturnStatus.approved, 2),
+        req('2', 'b', ReturnStatus.approved, 3),
+        req('3', 'c', ReturnStatus.approved, 1),
+        req('4', 'c', ReturnStatus.planned, 9),
+        req('5', 'a', ReturnStatus.pending, 9),
+        req('6', 'd', ReturnStatus.approved, 1),
+      ], stores);
+      expect(groups.map((g) => g.zone), ['Nord', 'Sud', unknownZone]);
+      final nord = groups.first;
+      expect(nord.requests.map((r) => r.id), ['1', '2']);
+      expect(nord.totalParcels, 5);
+      expect(nord.storeCount, 2);
+      expect(groups.last.totalParcels, 1);
     });
   });
 }

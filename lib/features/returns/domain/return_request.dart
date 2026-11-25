@@ -13,6 +13,12 @@ enum ReturnStatus {
   /// Seule une demande en attente peut être examinée par le fournisseur.
   bool get canBeReviewed => this == ReturnStatus.pending;
 
+  /// Seule une demande « À corriger » peut être modifiée par le magasin (US07).
+  bool get canBeEdited => this == ReturnStatus.correction;
+
+  /// Seule une demande validée (et pas encore planifiée) peut être planifiée.
+  bool get canBePlanned => this == ReturnStatus.approved;
+
   static ReturnStatus fromName(String? name) => ReturnStatus.values.firstWhere(
         (s) => s.name == name,
         orElse: () => throw FormatException('Statut inconnu : $name'),
@@ -94,6 +100,7 @@ class ReturnRequest {
     this.comment,
     this.supplierNote,
     this.history = const [],
+    this.collectionId,
   });
 
   final String id;
@@ -115,6 +122,9 @@ class ReturnRequest {
   final String? supplierNote;
   final List<StatusChange> history;
 
+  /// Collecte dans laquelle la demande est planifiée (US15).
+  final String? collectionId;
+
   int get totalUnits => items.fold(0, (sum, i) => sum + i.quantity);
 
   /// Applique un changement de statut (historique + remarque fournisseur).
@@ -131,6 +141,48 @@ class ReturnRequest {
         comment: comment,
         supplierNote: change.note ?? supplierNote,
         history: [...history, change],
+        collectionId: collectionId,
+      );
+
+  /// Demande ajoutée à une collecte acceptée : « Planifiée » (US15).
+  /// La remarque du fournisseur n'est pas remplacée.
+  ReturnRequest planned(StatusChange change, String collectionId) => ReturnRequest(
+        id: id,
+        ref: ref,
+        storeId: storeId,
+        storeName: storeName,
+        createdBy: createdBy,
+        createdAt: createdAt,
+        status: change.status,
+        items: items,
+        parcels: parcels,
+        comment: comment,
+        supplierNote: supplierNote,
+        history: [...history, change],
+        collectionId: collectionId,
+      );
+
+  /// Contenu corrigé par le magasin et renvoyé au fournisseur (US07).
+  ReturnRequest resubmitting({
+    required List<ReturnItem> items,
+    required int parcels,
+    String? comment,
+    required StatusChange change,
+  }) =>
+      ReturnRequest(
+        id: id,
+        ref: ref,
+        storeId: storeId,
+        storeName: storeName,
+        createdBy: createdBy,
+        createdAt: createdAt,
+        status: change.status,
+        items: items,
+        parcels: parcels,
+        comment: comment,
+        supplierNote: supplierNote,
+        history: [...history, change],
+        collectionId: collectionId,
       );
 }
 

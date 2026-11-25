@@ -62,6 +62,25 @@ class DemoReturnsRepository implements ReturnsRepository {
     _db.notify();
   }
 
+  @override
+  Future<void> resubmitRequest(
+      String requestId, ReturnDraft draft, AppUser author) async {
+    final current = _db.requests[requestId];
+    if (current == null) throw StateError('Demande introuvable : $requestId');
+    if (author.role != UserRole.store || author.storeId != current.storeId) {
+      throw const ReturnValidationException(
+          ['Seul le magasin auteur de la demande peut la corriger.']);
+    }
+    final change = decideResubmission(current, draft, by: author.name);
+    _db.requests[requestId] = current.resubmitting(
+      items: draft.toItems(),
+      parcels: draft.parcels,
+      comment: _clean(draft.comment),
+      change: change,
+    );
+    _db.notify();
+  }
+
   static String? _clean(String? s) {
     final t = s?.trim();
     return (t == null || t.isEmpty) ? null : t;

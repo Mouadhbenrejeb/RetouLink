@@ -62,6 +62,46 @@ class ReturnDraft {
       ];
 }
 
+/// Brouillon prérempli avec le contenu d'une demande existante (US07).
+ReturnDraft draftFrom(ReturnRequest r) => ReturnDraft(
+      items: [
+        for (final i in r.items)
+          ReturnItemDraft(
+            productName: i.productName,
+            productRef: i.productRef,
+            quantity: i.quantity,
+            reason: i.reason,
+          ),
+      ],
+      parcels: r.parcels,
+      comment: r.comment,
+    );
+
+/// Règles du renvoi d'une demande corrigée (US07) : seule une demande
+/// « À corriger » est modifiable, le contenu doit être valide, et la demande
+/// repasse « En attente ». Renvoie l'entrée d'historique à enregistrer.
+StatusChange decideResubmission(
+  ReturnRequest request,
+  ReturnDraft draft, {
+  required String by,
+  DateTime? at,
+}) {
+  if (!request.status.canBeEdited) {
+    throw ReturnValidationException([
+      'Cette demande est « ${request.status.label} » : seules les demandes '
+          '« À corriger » sont modifiables.'
+    ]);
+  }
+  final errors = draft.validate();
+  if (errors.isNotEmpty) throw ReturnValidationException(errors);
+  return StatusChange(
+    status: ReturnStatus.pending,
+    by: by,
+    at: at ?? DateTime.now(),
+    note: 'Demande corrigée et renvoyée.',
+  );
+}
+
 class ReturnValidationException implements Exception {
   const ReturnValidationException(this.errors);
   final List<String> errors;

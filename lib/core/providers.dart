@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -10,6 +11,17 @@ import '../features/auth/data/demo_auth_repository.dart';
 import '../features/auth/data/firebase_auth_repository.dart';
 import '../features/auth/domain/app_user.dart';
 import '../features/auth/domain/auth_repository.dart';
+import '../features/planning/data/demo_collections_repository.dart';
+import '../features/planning/data/demo_resources_repository.dart';
+import '../features/planning/data/firebase_collections_repository.dart';
+import '../features/planning/data/firebase_ai_call.dart';
+import '../features/planning/data/firebase_resources_repository.dart';
+import '../features/planning/domain/ai_planning.dart';
+import '../features/planning/domain/collection.dart';
+import '../features/planning/domain/heuristic_planner.dart';
+import '../features/planning/domain/planning.dart';
+import '../features/planning/domain/resources.dart';
+import '../features/planning/domain/zone_groups.dart';
 import '../features/returns/data/demo_returns_repository.dart';
 import '../features/returns/data/firebase_returns_repository.dart';
 import '../features/returns/domain/return_request.dart';
@@ -29,6 +41,17 @@ final returnsRepositoryProvider = Provider<ReturnsRepository>(
 final userAdminRepositoryProvider = Provider<UserAdminRepository>(
     (ref) => throw UnimplementedError('userAdminRepositoryProvider non configuré'));
 
+final resourcesRepositoryProvider = Provider<ResourcesRepository>(
+    (ref) => throw UnimplementedError('resourcesRepositoryProvider non configuré'));
+
+final collectionsRepositoryProvider = Provider<CollectionsRepository>(
+    (ref) => throw UnimplementedError('collectionsRepositoryProvider non configuré'));
+
+/// Planification (US13) : heuristique locale en mode démo ; en mode
+/// Firebase, Gemini via la Cloud Function avec l'heuristique en secours.
+final planningServiceProvider =
+    Provider<PlanningService>((ref) => const HeuristicPlanner());
+
 final reviewServiceProvider = Provider<ReviewService>(
     (ref) => ReviewService(ref.watch(returnsRepositoryProvider)));
 
@@ -38,6 +61,8 @@ List<Override> demoOverrides(DemoDatabase db) => [
       authRepositoryProvider.overrideWithValue(DemoAuthRepository(db)),
       returnsRepositoryProvider.overrideWithValue(DemoReturnsRepository(db)),
       userAdminRepositoryProvider.overrideWithValue(DemoUserAdminRepository(db)),
+      resourcesRepositoryProvider.overrideWithValue(DemoResourcesRepository(db)),
+      collectionsRepositoryProvider.overrideWithValue(DemoCollectionsRepository(db)),
     ];
 
 /// Branche les dépôts Firebase (Firebase.initializeApp déjà appelé).
@@ -49,6 +74,13 @@ List<Override> firebaseOverrides() {
         .overrideWithValue(FirebaseAuthRepository(FirebaseAuth.instance, db)),
     returnsRepositoryProvider.overrideWithValue(FirebaseReturnsRepository(db)),
     userAdminRepositoryProvider.overrideWithValue(FirebaseUserAdminRepository(db)),
+    resourcesRepositoryProvider.overrideWithValue(FirebaseResourcesRepository(db)),
+    collectionsRepositoryProvider.overrideWithValue(FirebaseCollectionsRepository(db)),
+    planningServiceProvider.overrideWithValue(FallbackPlanningService(
+      AiPlanningService(firebasePlanCollectionCall(
+          FirebaseFunctions.instanceFor(region: functionsRegion))),
+      const HeuristicPlanner(),
+    )),
   ];
 }
 
@@ -74,3 +106,30 @@ final usersProvider = StreamProvider<List<AppUser>>(
 
 final storesProvider = StreamProvider<List<Store>>(
     (ref) => ref.watch(userAdminRepositoryProvider).watchStores());
+
+final vehiclesProvider = StreamProvider<List<Vehicle>>(
+    (ref) => ref.watch(resourcesRepositoryProvider).watchVehicles());
+
+final driversProvider = StreamProvider<List<DriverProfile>>(
+    (ref) => ref.watch(resourcesRepositoryProvider).watchDrivers());
+
+final depotProvider = StreamProvider<Depot>(
+    (ref) => ref.watch(resourcesRepositoryProvider).watchDepot());
+
+/// Demandes validées non planifiées, regroupées par zone (US12).
+final zoneGroupsProvider = Provider<AsyncValue<List<ZoneGroup>>>((ref) {
+  final requests = ref.watch(allRequestsProvider);
+  final stores = ref.watch(storesProvider);
+  if (requests.hasError) return AsyncValue.error(requests.error!, requests.stackTrace!);
+  if (stores.hasError) return AsyncValue.error(stores.error!, stores.stackTrace!);
+  final r = requests.value;
+  final s = stores.value;
+  if (r == null || s == null) return const AsyncValue.loading();
+  return AsyncValue.data(groupByZone(r, {for (final store in s) store.id: store}));
+});
+
+final collectionsProvider = StreamProvider<List<Collection>>(
+    (ref) => ref.watch(collectionsRepositoryProvider).watchCollections());
+
+final collectionProvider = StreamProvider.family<Collection?, String>(
+    (ref, id) => ref.watch(collectionsRepositoryProvider).watchCollection(id));

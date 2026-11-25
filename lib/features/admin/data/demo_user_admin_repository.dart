@@ -37,4 +37,20 @@ class DemoUserAdminRepository implements UserAdminRepository {
     _db.notify();
     return user;
   }
+
+  @override
+  Future<AppUser> updateUser(String userId, UserUpdate update,
+      {required AppUser by}) async {
+    final account = _db.accounts[userId];
+    if (account == null) throw const UserAdminException('Compte introuvable.');
+    final errors = update.validate(target: account.user, admin: by);
+    if (errors.isNotEmpty) throw UserAdminException(errors.join('\n'));
+    account.user = update.applyTo(account.user);
+    // Un compte désactivé perd immédiatement sa session.
+    if (_db.sessionUser?.id == userId) {
+      _db.sessionUser = account.user.active ? account.user : null;
+    }
+    _db.notify();
+    return account.user;
+  }
 }

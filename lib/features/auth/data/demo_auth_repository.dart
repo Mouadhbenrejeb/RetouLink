@@ -30,6 +30,15 @@ class DemoAuthRepository implements AuthRepository {
     return match.user;
   }
 
+  /// Mode démo : aucun e-mail n'est envoyé, la réponse est simulée.
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    if (!isValidEmail(email)) {
+      throw const AuthException("L'adresse e-mail n'est pas valide.");
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
+
   @override
   Future<void> signOut() async {
     _db.sessionUser = null;

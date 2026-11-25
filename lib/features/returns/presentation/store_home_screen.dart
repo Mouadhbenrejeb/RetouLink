@@ -143,49 +143,54 @@ class _RequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final note = r.supplierNote;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('store_request_${r.ref}'),
+        onTap: () => context.push('/magasin/demande/${r.id}'),
+        child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(r.ref,
-                      style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.ink)),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(r.ref,
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink)),
+                    ),
+                    StatusBadge(r.status),
+                  ],
                 ),
-                StatusBadge(r.status),
+                const SizedBox(height: 6),
+                Text(requestSummary(r),
+                    style: const TextStyle(fontSize: 14, color: AppColors.ink2)),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.calendar_today_outlined,
+                        size: 14, color: AppColors.ink3),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text('Créée le ${formatShortDate(r.createdAt)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
+                    ),
+                  ],
+                ),
+                if (note != null && r.status == ReturnStatus.correction) ...[
+                  const SizedBox(height: 10),
+                  InfoBox('Fournisseur : $note'),
+                ] else if (note != null && r.status == ReturnStatus.rejected) ...[
+                  const SizedBox(height: 10),
+                  InfoBox('Fournisseur : $note', tone: InfoBoxTone.danger),
+                ],
               ],
             ),
-            const SizedBox(height: 6),
-            Text(requestSummary(r),
-                style: const TextStyle(fontSize: 14, color: AppColors.ink2)),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Icon(Icons.calendar_today_outlined,
-                    size: 14, color: AppColors.ink3),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text('Créée le ${formatShortDate(r.createdAt)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
-                ),
-              ],
-            ),
-            if (note != null && r.status == ReturnStatus.correction) ...[
-              const SizedBox(height: 10),
-              InfoBox('Fournisseur : $note'),
-            ] else if (note != null && r.status == ReturnStatus.rejected) ...[
-              const SizedBox(height: 10),
-              InfoBox('Fournisseur : $note', tone: InfoBoxTone.danger),
-            ],
-          ],
-        ),
+          ),
       ),
     );
   }

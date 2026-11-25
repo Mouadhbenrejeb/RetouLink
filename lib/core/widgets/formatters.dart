@@ -39,3 +39,19 @@ String plural(int n, String singular, [String? pluralForm]) =>
 String requestSummary(ReturnRequest r) =>
     '${plural(r.items.length, 'produit')} · ${plural(r.totalUnits, 'unité')} · '
     '${r.parcels} colis';
+
+/// « 33.8815, 10.0982 »
+String formatCoordinates(double lat, double lng) =>
+    '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
+
+/// « jeudi 27 novembre »
+String formatLongDate(DateTime d) => _fr('EEEE d MMMM').format(d);
+
+/// « 42,3 km »
+String formatDistance(double km) =>
+    '${km.toStringAsFixed(km < 100 ? 1 : 0).replaceAll('.', ',')} km';
+
+/// « 1 h 35 » ou « 45 min »
+String formatDuration(int minutes) => minutes < 60
+    ? '$minutes min'
+    : '${minutes ~/ 60} h ${(minutes % 60).toString().padLeft(2, '0')}';

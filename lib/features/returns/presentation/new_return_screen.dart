@@ -8,15 +8,28 @@ import '../../../core/widgets/common_widgets.dart';
 import '../domain/return_draft.dart';
 import '../domain/return_request.dart';
 
-/// Création d'une demande de retour par le magasin (US05).
+/// Création d'une demande de retour par le magasin (US05), ou correction
+/// d'une demande « À corriger » quand [initial] est fourni (US07).
 class NewReturnScreen extends ConsumerStatefulWidget {
-  const NewReturnScreen({super.key});
+  const NewReturnScreen({super.key, this.initial});
+
+  /// Demande à corriger ; `null` pour une nouvelle demande.
+  final ReturnRequest? initial;
 
   @override
   ConsumerState<NewReturnScreen> createState() => _NewReturnScreenState();
 }
 
 class _ItemFields {
+  _ItemFields();
+
+  _ItemFields.from(ReturnItem item)
+      : quantity = item.quantity,
+        reason = item.reason {
+    name.text = item.productName;
+    ref.text = item.productRef;
+  }
+
   final name = TextEditingController();
   final ref = TextEditingController();
   int quantity = 1;
@@ -29,9 +42,17 @@ class _ItemFields {
 }
 
 class _NewReturnScreenState extends ConsumerState<NewReturnScreen> {
-  final _items = <_ItemFields>[_ItemFields()];
-  final _parcels = TextEditingController(text: '1');
-  final _comment = TextEditingController();
+  late final _items = <_ItemFields>[
+    if (widget.initial case final r?)
+      for (final i in r.items) _ItemFields.from(i)
+    else
+      _ItemFields(),
+  ];
+  late final _parcels =
+      TextEditingController(text: '${widget.initial?.parcels ?? 1}');
+  late final _comment = TextEditingController(text: widget.initial?.comment ?? '');
+
+  bool get _editing => widget.initial != null;
   List<String> _errors = const [];
   bool _saving = false;
 
@@ -68,10 +89,17 @@ class _NewReturnScreenState extends ConsumerState<NewReturnScreen> {
     if (user == null) return;
     setState(() => _saving = true);
     try {
-      final created =
-          await ref.read(returnsRepositoryProvider).createRequest(draft, user);
+      final repo = ref.read(returnsRepositoryProvider);
+      final String message;
+      if (widget.initial case final r?) {
+        await repo.resubmitRequest(r.id, draft, user);
+        message = 'Demande ${r.ref} corrigée et renvoyée (« En attente »).';
+      } else {
+        final created = await repo.createRequest(draft, user);
+        message = 'Demande ${created.ref} envoyée (« En attente »).';
+      }
       if (!mounted) return;
-      showMessage(context, 'Demande ${created.ref} envoyée (« En attente »).');
+      showMessage(context, message);
       context.pop();
     } on ReturnValidationException catch (e) {
       setState(() => _errors = e.errors);
@@ -89,10 +117,17 @@ class _NewReturnScreenState extends ConsumerState<NewReturnScreen> {
     final units = draft.items.fold<int>(0, (s, i) => s + i.quantity);
     final products = plural(_items.length, 'produit');
     return Scaffold(
-      appBar: const DetailAppBar(title: 'Nouvelle demande'),
+      appBar: DetailAppBar(
+        overline: _editing ? 'Correction demandée' : null,
+        title: _editing ? 'Corriger ${widget.initial!.ref}' : 'Nouvelle demande',
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          if (widget.initial?.supplierNote case final note? when _editing) ...[
+            InfoBox('Fournisseur : $note', key: const Key('correction_note')),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               Expanded(
@@ -106,7 +141,8 @@ class _NewReturnScreenState extends ConsumerState<NewReturnScreen> {
                 child: InfoTile(
                     icon: Icons.calendar_today_outlined,
                     label: 'Date',
-                    value: formatShortDate(DateTime.now())),
+                    value: formatShortDate(
+                        widget.initial?.createdAt ?? DateTime.now())),
               ),
             ],
           ),
@@ -166,19 +202,62 @@ class _NewReturnScreenState extends ConsumerState<NewReturnScreen> {
       bottomNavigationBar: ActionBar(
         children: [
           Text(
-            '$products · ${plural(units, 'unité')} · statut initial « En attente »',
+            _editing
+                ? '$products · ${plural(units, 'unité')} · repasse « En attente »'
+                : '$products · ${plural(units, 'unité')} · statut initial « En attente »',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: AppColors.ink2),
           ),
           const SizedBox(height: 10),
           AppButton(
             key: const Key('submit_request'),
-            label: 'Envoyer la demande',
+            label: _editing ? 'Renvoyer la demande' : 'Envoyer la demande',
             icon: Icons.send_outlined,
             loading: _saving,
             onPressed: _submit,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Correction d'une demande (US07) : charge la demande puis ouvre le
+/// formulaire prérempli. Seules les demandes « À corriger » sont modifiables.
+class EditReturnScreen extends ConsumerStatefulWidget {
+  const EditReturnScreen({super.key, required this.requestId});
+  final String requestId;
+
+  @override
+  ConsumerState<EditReturnScreen> createState() => _EditReturnScreenState();
+}
+
+class _EditReturnScreenState extends ConsumerState<EditReturnScreen> {
+  /// Demande chargée à l'ouverture : le formulaire n'est pas reconstruit
+  /// quand le statut change après le renvoi.
+  ReturnRequest? _initial;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_initial case final r?) return NewReturnScreen(initial: r);
+    final value = ref.watch(requestProvider(widget.requestId));
+    final r = value.value;
+    if (r != null && r.status.canBeEdited) {
+      _initial = r;
+      return NewReturnScreen(initial: r);
+    }
+    return Scaffold(
+      appBar: const DetailAppBar(title: 'Corriger la demande'),
+      body: AsyncBody(
+        value: value,
+        data: (r) => EmptyState(
+          icon: Icons.lock_outline,
+          title: r == null ? 'Demande introuvable' : 'Demande non modifiable',
+          message: r == null
+              ? "Cette demande n'existe pas ou n'est plus accessible."
+              : 'Cette demande est « ${r.status.label} » : seules les demandes '
+                  '« À corriger » peuvent être modifiées.',
+        ),
       ),
     );
   }

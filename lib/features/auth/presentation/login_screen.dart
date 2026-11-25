@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/demo/demo_database.dart';
 import '../../../core/providers.dart';
@@ -126,7 +127,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () => showMessage(context, 'Disponible au Sprint 2'),
+                key: const Key('forgot_password'),
+                onPressed: () =>
+                    context.push('/login/mot-de-passe', extra: _email.text.trim()),
                 child: const Text('Mot de passe oublié ?'),
               ),
             ),

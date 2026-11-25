@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -15,12 +17,47 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   AppUser? get currentUser => _current;
 
+  /// Suit la session et le profil `users/{uid}` : si l'administrateur
+  /// désactive le compte (US20), la session est fermée immédiatement.
   @override
-  Stream<AppUser?> authStateChanges() =>
-      _auth.authStateChanges().asyncMap((user) async {
-        _current = user == null ? null : await _loadActiveProfile(user.uid);
-        return _current;
-      });
+  Stream<AppUser?> authStateChanges() {
+    StreamSubscription<User?>? authSub;
+    StreamSubscription<AppUser?>? profileSub;
+    late final StreamController<AppUser?> controller;
+    controller = StreamController<AppUser?>(
+      onListen: () {
+        authSub = _auth.authStateChanges().listen((user) {
+          profileSub?.cancel();
+          if (user == null) {
+            _current = null;
+            controller.add(null);
+            return;
+          }
+          profileSub = _db
+              .collection('users')
+              .doc(user.uid)
+              .snapshots()
+              .map((doc) {
+                final data = doc.data();
+                if (data == null) return null;
+                final profile = AppUser.fromMap(doc.id, data);
+                return profile.active ? profile : null;
+              })
+              .handleError((Object _) {})
+              .listen((profile) {
+                _current = profile;
+                controller.add(profile);
+                if (profile == null) _auth.signOut();
+              });
+        }, onError: controller.addError);
+      },
+      onCancel: () async {
+        await profileSub?.cancel();
+        await authSub?.cancel();
+      },
+    );
+    return controller.stream;
+  }
 
   @override
   Future<AppUser> signIn({required String email, required String password}) async {
@@ -45,6 +82,24 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     _current = null;
     await _auth.signOut();
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    if (!isValidEmail(email)) {
+      throw const AuthException("L'adresse e-mail n'est pas valide.");
+    }
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      // « user-not-found » est ignoré : la réponse reste la même que le
+      // compte existe ou non.
+      if (e.code == 'invalid-email' ||
+          e.code == 'network-request-failed' ||
+          e.code == 'too-many-requests') {
+        throw AuthException(_message(e.code));
+      }
+    }
   }
 
   Future<AppUser?> _loadActiveProfile(String uid) async {

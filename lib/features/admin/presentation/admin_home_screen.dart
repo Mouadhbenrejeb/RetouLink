@@ -7,6 +7,34 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../auth/domain/app_user.dart';
 
+/// Barre de navigation de l'espace Administrateur.
+class AdminBottomNav extends StatelessWidget {
+  const AdminBottomNav({super.key, required this.selectedIndex});
+  final int selectedIndex;
+
+  @override
+  Widget build(BuildContext context) => AppBottomNav(
+        selectedIndex: selectedIndex,
+        items: const [
+          NavItem(
+              icon: Icons.group_outlined,
+              selectedIcon: Icons.group,
+              label: 'Utilisateurs',
+              path: '/admin'),
+          NavItem(
+              icon: Icons.local_shipping_outlined,
+              selectedIcon: Icons.local_shipping,
+              label: 'Flotte',
+              path: '/admin/flotte'),
+          NavItem(
+              icon: Icons.storefront_outlined,
+              selectedIcon: Icons.storefront,
+              label: 'Magasins',
+              path: '/admin/magasins'),
+        ],
+      );
+}
+
 /// Espace Administrateur : liste des comptes et de leurs rôles.
 class AdminHomeScreen extends ConsumerStatefulWidget {
   const AdminHomeScreen({super.key});
@@ -50,20 +78,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Nouveau compte'),
       ),
-      bottomNavigationBar: const AppBottomNav(items: [
-        NavItem(
-            icon: Icons.group_outlined, selectedIcon: Icons.group, label: 'Utilisateurs'),
-        NavItem(
-            icon: Icons.local_shipping_outlined,
-            selectedIcon: Icons.local_shipping,
-            label: 'Véhicules',
-            unavailableMessage: 'Disponible au Sprint 2'),
-        NavItem(
-            icon: Icons.settings_outlined,
-            selectedIcon: Icons.settings,
-            label: 'Paramètres',
-            unavailableMessage: 'Disponible au Sprint 2'),
-      ]),
+      bottomNavigationBar: const AdminBottomNav(selectedIndex: 0),
       body: AsyncBody(
         value: users,
         data: (list) {
@@ -127,13 +142,18 @@ class _UserRow extends StatelessWidget {
       .join();
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
+  Widget build(BuildContext context) => Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.divider),
+          side: const BorderSide(color: AppColors.divider),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('user_${u.email}'),
+          onTap: () => context.push('/admin/utilisateur/${u.id}'),
+          child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
             Container(
@@ -169,6 +189,8 @@ class _UserRow extends StatelessWidget {
             const SizedBox(width: 8),
             RoleBadge(u.role),
           ],
+        ),
+          ),
         ),
       );
 }
