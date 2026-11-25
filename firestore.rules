@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Règles de sécurité RetouLink (Sprints 1 et 2).
+// Règles de sécurité RetouLink (Sprints 1 à 3).
 // Chaque utilisateur a un document users/{uid} : { name, email, role, storeId?, active }.
 // role ∈ store | supplier | driver | admin
 service cloud.firestore {
@@ -66,7 +66,7 @@ service cloud.firestore {
 
     // Collectes (US15) : créées par la logistique à l'acceptation d'une
     // proposition, capacité du véhicule respectée. Le chauffeur lit les
-    // siennes (suivi au Sprint 3).
+    // siennes (US16) et met à jour l'avancement de ses arrêts (US17).
     match /collections/{collectionId} {
       allow read: if isSupplier() || isAdmin()
         || (hasRole('driver') && resource.data.driverId == request.auth.uid);
@@ -76,8 +76,18 @@ service cloud.firestore {
         && request.resource.data.stops.size() > 0
         && request.resource.data.totalParcels <= request.resource.data.vehicleCapacity
         && request.resource.data.day is string;
-      allow update: if isSupplier()
-        && request.resource.data.status in ['accepted', 'cancelled'];
+      allow update: if (isSupplier()
+          && request.resource.data.status in ['accepted', 'cancelled'])
+        // Chauffeur (US17) : uniquement sa collecte, planifiée ou en cours,
+        // et uniquement l'état des arrêts et l'avancement (même nombre
+        // d'arrêts ; chauffeur, véhicule, date et demandes inchangés).
+        || (hasRole('driver')
+          && resource.data.driverId == request.auth.uid
+          && resource.data.status in ['accepted', 'inProgress']
+          && request.resource.data.status in ['inProgress', 'done']
+          && request.resource.data.stops.size() == resource.data.stops.size()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['stops', 'status', 'completedAt']));
       allow delete: if false;
     }
 
@@ -125,7 +135,19 @@ service cloud.firestore {
           && request.resource.data.items.size() > 0
           && request.resource.data.parcels > 0
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['items', 'parcels', 'comment', 'status', 'history']));
+               .hasOnly(['items', 'parcels', 'comment', 'status', 'history']))
+        // Chauffeur (US17) : une demande « Planifiée » de sa propre collecte
+        // passe « Collectée » ; seuls le statut et une entrée d'historique
+        // sont ajoutés.
+        || (hasRole('driver')
+          && resource.data.status == 'planned'
+          && request.resource.data.status == 'collected'
+          && resource.data.collectionId is string
+          && get(/databases/$(database)/documents/collections/$(resource.data.collectionId))
+               .data.driverId == request.auth.uid
+          && request.resource.data.history.size() == resource.data.history.size() + 1
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'history']));
 
       allow delete: if false;
     }

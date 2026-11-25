@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../auth/domain/app_user.dart';
+import '../../driver/domain/tour.dart';
 import '../../returns/domain/return_request.dart';
 import '../domain/collection.dart';
 import '../domain/planning.dart';
@@ -34,6 +35,46 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
       .where('driverId', isEqualTo: driverId)
       .snapshots()
       .map((s) => s.docs.map(_fromDoc).toList()..sort((a, b) => a.date.compareTo(b.date)));
+
+  /// Transaction : relit la collecte, applique les règles métier, puis
+  /// enregistre les arrêts et, si les colis sont collectés, passe la demande
+  /// « Planifiée » → « Collectée ». Les règles Firestore n'autorisent au
+  /// chauffeur que ces champs (stops, status, completedAt ; status, history).
+  @override
+  Future<StopUpdate> updateStop(
+      String collectionId, int order, StopAction action, AppUser driver,
+      {String? comment}) {
+    final docRef = _col.doc(collectionId);
+    return _db.runTransaction((tx) async {
+      final snap = await tx.get(docRef);
+      if (!snap.exists) throw TourException('Collecte introuvable : $collectionId');
+      final update =
+          decideStopUpdate(_fromDoc(snap), order, action, driver: driver, comment: comment);
+      final c = update.collection;
+      tx.update(docRef, {
+        'stops': [for (final s in c.stops) s.toMap()],
+        'status': c.status.name,
+        if (c.completedAt != null) 'completedAt': c.completedAt!.toIso8601String(),
+      });
+      final change = update.requestChange;
+      if (change != null) {
+        // Le chauffeur ne lit pas les demandes : la règle Firestore vérifie
+        // que la demande est « Planifiée » et rattachée à sa collecte.
+        tx.update(_db.collection('returnRequests').doc(update.stop.requestId), {
+          'status': change.status.name,
+          'history': FieldValue.arrayUnion([
+            {
+              'status': change.status.name,
+              'by': change.by,
+              'at': Timestamp.fromDate(change.at),
+              'note': change.note,
+            },
+          ]),
+        });
+      }
+      return update;
+    });
+  }
 
   /// Vérifie que le chauffeur et le véhicule sont libres ce jour-là, puis,
   /// dans une transaction, relit chaque demande (toujours « Validée » ?),

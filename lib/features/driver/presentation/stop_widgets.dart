@@ -80,3 +80,14 @@ class TourProgress extends StatelessWidget {
         ),
       );
 }
+
+String _hm(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// « Arrivé à 08:31 », « Collecté à 08:42 », « Problème signalé à 09:10 ».
+String? stopTimeLine(CollectionStop s) => switch (s.status) {
+      StopStatus.arrived when s.arrivedAt != null => 'Arrivé à ${_hm(s.arrivedAt!)}',
+      StopStatus.collected when s.doneAt != null => 'Collecté à ${_hm(s.doneAt!)}',
+      StopStatus.problem when s.doneAt != null => 'Problème signalé à ${_hm(s.doneAt!)}',
+      _ => null,
+    };

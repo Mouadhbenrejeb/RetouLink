@@ -12,7 +12,8 @@ import 'stop_widgets.dart';
 
 /// Espace Chauffeur « Ma tournée » (US16) : collectes attribuées, celle du
 /// jour d'abord, arrêts dans l'ordre avec l'heure prévue, trajet sur la
-/// carte CARTO.
+/// carte CARTO. À chaque arrêt : « Je suis arrivé » → « Collecté », ou
+/// « Problème » avec un commentaire obligatoire (US17).
 class DriverHomeScreen extends ConsumerStatefulWidget {
   const DriverHomeScreen({super.key});
 
@@ -23,6 +24,38 @@ class DriverHomeScreen extends ConsumerStatefulWidget {
 class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
   /// Collecte affichée ; `null` : la première de la tournée.
   String? _selectedId;
+
+  /// Arrêt en cours d'enregistrement (bouton en chargement).
+  int? _busyOrder;
+
+  Future<void> _act(Collection c, CollectionStop stop, StopAction action) async {
+    final driver = ref.read(authRepositoryProvider).currentUser;
+    if (driver == null) return;
+    String? comment;
+    if (action == StopAction.problem) {
+      comment = await showDialog<String>(
+          context: context, builder: (_) => _ProblemDialog(stop: stop));
+      if (comment == null) return;
+    }
+    setState(() => _busyOrder = stop.order);
+    try {
+      final update = await ref
+          .read(collectionsRepositoryProvider)
+          .updateStop(c.id, stop.order, action, driver, comment: comment);
+      if (!mounted) return;
+      showMessage(
+          context,
+          update.completed
+              ? 'Tournée terminée. Merci !'
+              : '${stop.storeName} : ${update.stop.status.label}.');
+    } on TourException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (mounted) showMessage(context, 'Enregistrement impossible : $e');
+    } finally {
+      if (mounted) setState(() => _busyOrder = null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +119,13 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                       fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
               const SizedBox(height: 10),
               for (final s in current.stops) ...[
-                StopCard(collection: current, stop: s, store: stores[s.storeId]),
+                StopCard(
+                  collection: current,
+                  stop: s,
+                  store: stores[s.storeId],
+                  busy: _busyOrder == s.order,
+                  onAction: (a) => _act(current, s, a),
+                ),
                 const SizedBox(height: 10),
               ],
               if (others.isNotEmpty) ...[
@@ -194,12 +233,22 @@ class CollectionStatusPill extends StatelessWidget {
       });
 }
 
-/// Carte d'un arrêt : ordre, magasin, adresse, colis, heure prévue, état.
+/// Carte d'un arrêt : ordre, magasin, adresse, colis, heure prévue, état
+/// et actions du chauffeur (US17).
 class StopCard extends StatelessWidget {
-  const StopCard({super.key, required this.collection, required this.stop, this.store});
+  const StopCard({
+    super.key,
+    required this.collection,
+    required this.stop,
+    this.store,
+    this.onAction,
+    this.busy = false,
+  });
   final Collection collection;
   final CollectionStop stop;
   final Store? store;
+  final ValueChanged<StopAction>? onAction;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -250,13 +299,104 @@ class StopCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (stopTimeLine(stop) case final line?) ...[
+                const SizedBox(height: 8),
+                Text(line,
+                    key: Key('stop_done_${stop.order}'),
+                    style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
+              ],
               if (stop.comment != null) ...[
                 const SizedBox(height: 10),
                 InfoBox('Problème : ${stop.comment}', tone: InfoBoxTone.danger),
               ],
+              if (onAction != null && availableActions(stop.status).isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (final (i, a) in availableActions(stop.status).indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        flex: a == StopAction.problem ? 2 : 3,
+                        child: AppButton(
+                          key: Key('stop_${a.name}_${stop.order}'),
+                          label: a.label,
+                          icon: switch (a) {
+                            StopAction.arrive => Icons.place_outlined,
+                            StopAction.collect => Icons.inventory_2_outlined,
+                            StopAction.problem => Icons.report_problem_outlined,
+                          },
+                          variant: switch (a) {
+                            StopAction.arrive => AppButtonVariant.primary,
+                            StopAction.collect => AppButtonVariant.success,
+                            StopAction.problem => AppButtonVariant.danger,
+                          },
+                          loading: busy && a != StopAction.problem,
+                          onPressed: busy ? null : () => onAction!(a),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ],
           ),
         ),
+      );
+}
+
+/// Saisie du commentaire obligatoire d'un problème (US17).
+class _ProblemDialog extends StatefulWidget {
+  const _ProblemDialog({required this.stop});
+  final CollectionStop stop;
+
+  @override
+  State<_ProblemDialog> createState() => _ProblemDialogState();
+}
+
+class _ProblemDialogState extends State<_ProblemDialog> {
+  final _comment = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _comment.text.trim();
+    if (text.isEmpty) {
+      setState(() => _error = 'Un commentaire est obligatoire pour signaler un problème.');
+      return;
+    }
+    Navigator.of(context).pop(text);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text('Problème · ${widget.stop.storeName}'),
+        content: LabeledField(
+          label: 'Commentaire (obligatoire)',
+          controller: _comment,
+          fieldKey: const Key('problem_comment'),
+          hint: 'Magasin fermé, colis non prêts…',
+          maxLines: 3,
+          error: _error == null
+              ? null
+              : Text(_error!,
+                  key: const Key('problem_error'),
+                  style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+        ),
+        actions: [
+          TextButton(
+              key: const Key('problem_cancel'),
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Annuler')),
+          FilledButton(
+              key: const Key('problem_confirm'),
+              onPressed: _submit,
+              child: const Text('Signaler')),
+        ],
       );
 }
 
