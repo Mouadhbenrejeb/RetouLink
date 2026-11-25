@@ -88,14 +88,18 @@
       "name": "Sprint 1 – Must Have",
       "start": "2026-10-29",
       "end": "2026-11-12",
-      "goal": "Un magasin crée une demande de retour, le fournisseur la valide/refuse/demande correction, l'admin crée les comptes ; accès par rôle."
+      "goal": "Un magasin crée une demande de retour, le fournisseur la valide/refuse/demande correction, l'admin crée les comptes ; accès par rôle.",
+      "velocity": 39,
+      "review": "2026-11-12"
     },
     {
       "id": "S2",
       "name": "Sprint 2 – Should Have & IA",
       "start": "2026-11-12",
       "end": "2026-11-26",
-      "goal": "Regrouper les demandes validées et générer/vérifier la proposition IA (date, chauffeur, véhicule, trajet sur carte)."
+      "goal": "Regrouper les demandes validées et générer/vérifier la proposition IA (date, chauffeur, véhicule, trajet sur carte).",
+      "velocity": 36,
+      "review": "2026-11-26"
     },
     {
       "id": "S3",
@@ -236,6 +240,7 @@
       "assignee": "SO",
       "moscow": "Must",
       "points": 3,
+      "done": true,
       "title": "Connexion par e-mail et mot de passe",
       "story": "En tant qu'utilisateur, je veux me connecter avec mon e-mail et mon mot de passe afin d'accéder à mon espace.",
       "criteria": [
@@ -252,6 +257,7 @@
       "assignee": "SO",
       "moscow": "Must",
       "points": 3,
+      "done": true,
       "title": "Redirection vers l'espace selon le rôle",
       "story": "En tant qu'utilisateur connecté, je veux arriver directement dans l'espace de mon rôle (Magasin, Fournisseur, Chauffeur, Admin) afin de ne voir que ce qui me concerne.",
       "criteria": [
@@ -268,6 +274,7 @@
       "assignee": "SO",
       "moscow": "Must",
       "points": 1,
+      "done": true,
       "title": "Déconnexion",
       "story": "En tant qu'utilisateur, je veux me déconnecter afin de protéger mon compte sur un appareil partagé.",
       "criteria": [
@@ -283,6 +290,7 @@
       "assignee": "JZ",
       "moscow": "Must",
       "points": 5,
+      "done": true,
       "title": "Créer une demande de retour",
       "story": "En tant que magasin, je veux créer une demande de retour avec les produits, les quantités et le motif afin de renvoyer la marchandise au fournisseur.",
       "criteria": [
@@ -300,6 +308,7 @@
       "assignee": "JZ",
       "moscow": "Must",
       "points": 3,
+      "done": true,
       "title": "Consulter mes demandes et leur statut",
       "story": "En tant que magasin, je veux voir la liste de mes demandes et leur statut afin de suivre leur avancement.",
       "criteria": [
@@ -317,6 +326,7 @@
       "assignee": "RN",
       "moscow": "Must",
       "points": 3,
+      "done": true,
       "title": "Consulter les demandes à examiner",
       "story": "En tant que fournisseur, je veux voir les demandes en attente et leur détail afin de les examiner.",
       "criteria": [
@@ -332,6 +342,7 @@
       "assignee": "RN",
       "moscow": "Must",
       "points": 5,
+      "done": true,
       "title": "Valider, refuser ou demander une correction",
       "story": "En tant que fournisseur, je veux valider, refuser ou demander la correction d'une demande afin de décider quels retours seront collectés.",
       "criteria": [
@@ -349,6 +360,7 @@
       "assignee": "MR",
       "moscow": "Must",
       "points": 5,
+      "done": true,
       "title": "Créer un compte utilisateur avec un rôle",
       "story": "En tant qu'administrateur, je veux créer un compte et lui attribuer un rôle afin que chaque acteur accède à son espace.",
       "criteria": [
@@ -365,6 +377,7 @@
       "assignee": "MR",
       "moscow": "Must",
       "points": 2,
+      "done": true,
       "title": "Initialiser le projet Flutter et l'architecture (features, données, routage)"
     },
     {
@@ -375,6 +388,7 @@
       "assignee": "SO",
       "moscow": "Must",
       "points": 3,
+      "done": true,
       "title": "Configurer Firebase (Auth, Firestore) et écrire les règles de sécurité"
     },
     {
@@ -385,6 +399,7 @@
       "assignee": "AG",
       "moscow": "Must",
       "points": 2,
+      "done": true,
       "title": "Définir le modèle de données Firestore et les données de démo"
     },
     {
@@ -395,6 +410,7 @@
       "assignee": "NR",
       "moscow": "Must",
       "points": 3,
+      "done": true,
       "title": "Tests unitaires et tests de widgets du Sprint 1"
     },
     {
@@ -405,6 +421,7 @@
       "assignee": "AG",
       "moscow": "Must",
       "points": 1,
+      "done": true,
       "title": "Préparer la démo du Sprint 1 (Sprint Review du 12/11)"
     },
     {
@@ -415,6 +432,7 @@
       "assignee": "SO",
       "moscow": "Should",
       "points": 2,
+      "done": true,
       "title": "Réinitialiser mon mot de passe",
       "story": "En tant qu'utilisateur, je veux recevoir un lien de réinitialisation afin de récupérer l'accès à mon compte.",
       "criteria": [
@@ -430,6 +448,7 @@
       "assignee": "JZ",
       "moscow": "Should",
       "points": 3,
+      "done": true,
       "title": "Corriger une demande renvoyée",
       "story": "En tant que magasin, je veux modifier une demande « À corriger » puis la renvoyer afin qu'elle soit réexaminée.",
       "criteria": [
@@ -445,6 +464,7 @@
       "assignee": "NR",
       "moscow": "Should",
       "points": 2,
+      "done": true,
       "title": "Voir le détail et l'historique d'une demande",
       "story": "En tant que magasin, je veux voir le détail et l'historique d'une demande afin de comprendre chaque décision.",
       "criteria": [
@@ -459,6 +479,7 @@
       "assignee": "RN",
       "moscow": "Should",
       "points": 5,
+      "done": true,
       "title": "Regrouper les demandes validées en collectes à planifier",
       "story": "En tant que responsable logistique, je veux voir les demandes validées regroupées par zone afin de préparer les collectes.",
       "criteria": [
@@ -474,6 +495,7 @@
       "assignee": "MR",
       "moscow": "Should",
       "points": 8,
+      "done": true,
       "title": "Générer une proposition de planification par IA",
       "story": "En tant que responsable logistique, je veux que l'IA (Gemini 2.5 Flash) propose une date de collecte, un chauffeur, un véhicule et l'ordre des arrêts afin de réduire les trajets et remplir les véhicules.",
       "criteria": [
@@ -491,6 +513,7 @@
       "assignee": "JZ",
       "moscow": "Should",
       "points": 5,
+      "done": true,
       "title": "Afficher le trajet sur une carte CARTO",
       "story": "En tant que responsable logistique, je veux voir le trajet et les arrêts sur une carte afin de vérifier la proposition.",
       "criteria": [
@@ -506,6 +529,7 @@
       "assignee": "RN",
       "moscow": "Should",
       "points": 5,
+      "done": true,
       "title": "Accepter, modifier ou refuser la proposition IA",
       "story": "En tant que responsable logistique, je veux accepter, modifier ou refuser la proposition de l'IA afin de garder la décision finale.",
       "criteria": [
@@ -522,6 +546,7 @@
       "assignee": "MR",
       "moscow": "Should",
       "points": 3,
+      "done": true,
       "title": "Modifier le rôle ou désactiver un compte",
       "story": "En tant qu'administrateur, je veux modifier le rôle d'un compte ou le désactiver afin de gérer les départs et changements de poste.",
       "criteria": [
@@ -537,6 +562,7 @@
       "assignee": "AG",
       "moscow": "Should",
       "points": 3,
+      "done": true,
       "title": "Gérer les véhicules, chauffeurs et adresses des magasins",
       "story": "En tant qu'administrateur, je veux enregistrer les véhicules (capacité en colis), les chauffeurs et la position des magasins afin que l'IA dispose des données de planification.",
       "criteria": [

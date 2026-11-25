@@ -41,8 +41,20 @@ T01 Espace Jira (Mouadh) · T02 Rôles Scrum (Abdelkader) · T03 Pitch (Abdelkad
 | T15 | Tests du Sprint 1 | 3 | Nacim Rached |
 | T16 | Préparer la démo du 12/11 | 1 | Abdelkader Guesmi |
 
-### Sprint 2 — 36 points
-US04, US07, US08, US12, US13, US14, US15, US20, US21 (détail dans `02-backlog-user-stories.md`).
+### Sprint 2 — 36 points (terminé)
+| ID | Élément | Pts | Responsable | Branche |
+|---|---|---|---|---|
+| US04 | Réinitialiser mon mot de passe | 2 | Shayma Othmeni | `feature/US04-reinitialisation-mot-de-passe` |
+| US07 | Corriger une demande renvoyée | 3 | Jalila Zagrouba | `feature/US07-corriger-demande` |
+| US08 | Détail et historique d'une demande | 2 | Nacim Rached | `feature/US08-detail-historique` |
+| US12 | Regrouper les demandes validées par zone | 5 | Raouf Nafkha | `feature/US12-regroupement-zones` |
+| US13 | Proposition de planification par IA (Gemini 2.5 Flash) | 8 | Mouadh Rejeb | `feature/US13-planification-ia` |
+| US14 | Trajet sur une carte CARTO | 5 | Jalila Zagrouba | `feature/US14-carte-carto` |
+| US15 | Accepter / modifier / refuser la proposition | 5 | Raouf Nafkha | `feature/US15-validation-proposition` |
+| US20 | Modifier le rôle ou désactiver un compte | 3 | Mouadh Rejeb | `feature/US20-modifier-desactiver-compte` |
+| US21 | Véhicules, chauffeurs, adresses et GPS des magasins | 3 | Abdelkader Guesmi | `feature/US21-vehicules-chauffeurs-magasins` |
+
+Ordre de réalisation : US04 → US08 → US07 → US20 → US21 (données de planification) → US12 → US13 → US14 → US15. Chaque branche part de `develop` et y est fusionnée après `flutter analyze` et `flutter test`.
 
 ### Sprint 3 — 20 points
 US16, US17, US18, US11, T17, T18, T19.
@@ -99,7 +111,51 @@ Durée : 10 minutes. Présentateur : Product Owner ; démonstration : un dévelo
 
 Comptes de démonstration : voir le `README.md` de l'application.
 
-## 6. Modèle de rétrospective (à remplir après chaque revue)
+## 6. Revue et rétrospective du Sprint 1 (12/11/2026)
+
+**Revue — incrément démontré** : connexion et redirection par rôle, déconnexion (US01–US03) ; création et suivi des demandes en temps réel (US05, US06) ; examen par le fournisseur avec remarque obligatoire et historique (US09, US10) ; création de comptes par l'administrateur (US19) ; architecture Flutter, Firebase et règles de sécurité, données de démo, tests (T12–T16). Deux APK livrés : démo (données en mémoire) et Firebase.
+
+| Indicateur | Valeur |
+|---|---|
+| Points engagés | 42 |
+| Points terminés (DoD) | 39 |
+| Vélocité | 39 points |
+| Stories reportées | aucune ; T11 (prototype Figma et tests utilisateurs, 3 pts) reste à terminer |
+| Retours de l'encadrante | à compléter par l'équipe |
+
+**Rétrospective — synthèse**
+
+| Ce qui a bien fonctionné | Ce qui peut être amélioré | Actions pour le Sprint 2 |
+|---|---|---|
+| Dépôts « démo » et « Firebase » derrière les mêmes interfaces : démonstration possible sans réseau | L'incrément du Sprint 1 a été intégré en un seul gros commit | Une branche `feature/USxx-…` par story, fusionnée dans `develop` après relecture (Scrum Master) |
+| Tests de widgets par rôle sur les parcours de la démo | Les magasins Firebase n'avaient pas de coordonnées GPS | US21 en premier parmi les stories de planification : véhicules, chauffeurs, zones et GPS (Abdelkader) |
+| Écrans alignés sur les maquettes Figma | Fonctions « Sprint 2 » visibles mais inactives (mot de passe oublié, onglets) | Brancher ces entrées au fil des stories et ajouter un test par story (Nacim) |
+
+Vélocité du Sprint 1 (39 points) comparable à la charge du Sprint 2 (36 points) : le contenu du Sprint 2 est conservé.
+
+## 7. Revue du Sprint 2 (26/11/2026)
+
+**Objectif atteint** : les demandes validées sont regroupées par zone, l'IA (ou l'heuristique de secours) propose date, chauffeur, véhicule et ordre des arrêts, le trajet est vérifié sur la carte CARTO, et la logistique accepte, modifie ou refuse la proposition.
+
+| Indicateur | Valeur |
+|---|---|
+| Points engagés | 36 |
+| Points terminés (DoD) | 36 |
+| Vélocité | 36 points |
+| Stories reportées | aucune |
+
+**Script de démonstration (10 minutes, mode démo, mot de passe `demo123`)**
+
+1. **US04** : écran de connexion → « Mot de passe oublié ? » → e-mail inconnu → même message de confirmation qu'un compte existant.
+2. **US08 / US07** : *Magasin* (`magasin@retoulink.tn`) → RET-0146 « À corriger » → historique (date, auteur, remarque) → « Corriger et renvoyer » → ajout du numéro de lot → statut « En attente ».
+3. **US21** : *Admin* → onglet *Flotte* (4 véhicules, capacité en colis ; 3 chauffeurs, dont un indisponible) → onglet *Magasins* (zones et coordonnées GPS, dépôt de Gabès).
+4. **US20** : *Admin* → un chauffeur → désactiver → tentative de connexion refusée ; son propre compte ne peut pas être désactivé.
+5. **US12** : *Fournisseur* → onglet *Collectes* → 4 zones (Mareth – Médenine 9 colis, Gabès Nord 6, Gabès Ville 5, El Hamma 3).
+6. **US13 / US14** : « Proposer une planification » sur Mareth – Médenine → Fourgon Renault Master (15 colis, remplissage 60 %), Mareth puis Médenine, carte CARTO avec dépôt et arrêts numérotés, distance et durée.
+7. **US15** : « Modifier » → fourgonnette de 8 colis → capacité dépassée, acceptation bloquée → camion Isuzu → « Accepter » → collecte planifiée, demandes « Planifiée » ; *Magasin* Médenine : statut « Planifiée » avec la date de collecte dans l'historique. Refus d'une autre proposition : les demandes restent à planifier.
+8. **Qualité** : `flutter analyze`, `flutter test`, tests de la Cloud Function (`node --test`), règles Firestore.
+
+## 8. Modèle de rétrospective (à remplir après chaque revue)
 
 **Sprint :** ____ **Date :** ____ **Participants :** ____
 
