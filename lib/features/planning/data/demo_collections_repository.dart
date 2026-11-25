@@ -16,11 +16,24 @@ class DemoCollectionsRepository implements CollectionsRepository {
   Stream<Collection?> watchCollection(String id) => _db.watch(() => _db.collections[id]);
 
   @override
+  Stream<List<Collection>> watchDriverCollections(String driverId) => _db.watch(() =>
+      _db.collections.values.where((c) => c.driverId == driverId).toList()
+        ..sort((a, b) => a.date.compareTo(b.date)));
+
+  @override
   Future<Collection> acceptProposal(PlanningProposal proposal, AppUser by) async {
     checkCanAccept(proposal, by);
     final now = DateTime.now();
-    final collection =
-        Collection.fromProposal(proposal, id: _db.nextId('col'), by: by.name, at: now);
+    final collection = Collection.fromProposal(proposal,
+        id: _db.nextId('col'),
+        by: by.name,
+        byUid: by.id,
+        at: now,
+        authors: {
+          for (final s in proposal.stops)
+            if (_db.requests[s.requestId] != null)
+              s.requestId: _db.requests[s.requestId]!.createdBy,
+        });
     final busy = busyFrom(_db.collections.values);
     final day = dayOf(collection.date);
     if (busy.drivers[day]?.contains(collection.driverId) ?? false) {

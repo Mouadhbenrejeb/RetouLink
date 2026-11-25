@@ -27,6 +27,14 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
   Stream<Collection?> watchCollection(String id) =>
       _col.doc(id).snapshots().map((d) => d.exists ? _fromDoc(d) : null);
 
+  /// Requête filtrée sur driverId : seule forme autorisée par les règles
+  /// pour un chauffeur (US16).
+  @override
+  Stream<List<Collection>> watchDriverCollections(String driverId) => _col
+      .where('driverId', isEqualTo: driverId)
+      .snapshots()
+      .map((s) => s.docs.map(_fromDoc).toList()..sort((a, b) => a.date.compareTo(b.date)));
+
   /// Vérifie que le chauffeur et le véhicule sont libres ce jour-là, puis,
   /// dans une transaction, relit chaque demande (toujours « Validée » ?),
   /// crée la collecte et passe les demandes à « Planifiée ».
@@ -35,8 +43,8 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
     checkCanAccept(proposal, by);
     final now = DateTime.now();
     final docRef = _col.doc();
-    final collection =
-        Collection.fromProposal(proposal, id: docRef.id, by: by.name, at: now);
+    var collection = Collection.fromProposal(proposal,
+        id: docRef.id, by: by.name, byUid: by.id, at: now);
     final sameDay = await _col
         .where('status', isEqualTo: CollectionStatus.accepted.name)
         .where('day', isEqualTo: collection.day)
@@ -53,11 +61,14 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
     final requests = _db.collection('returnRequests');
     await _db.runTransaction((tx) async {
       final changes = <DocumentReference<Map<String, dynamic>>, StatusChange>{};
+      final authors = <String, String>{};
       for (final s in collection.stops) {
         final ref = requests.doc(s.requestId);
         final snap = await tx.get(ref);
         final data = snap.data();
         if (data == null) throw PlanningException('Demande introuvable : ${s.ref}');
+        final author = data['createdBy'];
+        if (author is String) authors[s.requestId] = author;
         final request = ReturnRequest(
           id: snap.id,
           ref: data['ref'] as String? ?? s.ref,
@@ -71,6 +82,8 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
         );
         changes[ref] = decidePlanning(request, collection, by: by.name, at: now);
       }
+      collection = Collection.fromProposal(proposal,
+          id: docRef.id, by: by.name, byUid: by.id, at: now, authors: authors);
       tx.set(docRef, {
         ...collection.toMap(),
         'date': Timestamp.fromDate(collection.date),
