@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../returns/domain/return_request.dart';
 import '../domain/request_filter.dart';
 
@@ -52,7 +53,7 @@ class _SupplierHomeScreenState extends ConsumerState<SupplierHomeScreen> {
       appBar: const BigAppBar(
         overline: 'Responsable logistique',
         title: 'Demandes',
-        actions: [LogoutButton()],
+        actions: [NotificationBell(), LogoutButton()],
       ),
       bottomNavigationBar: const SupplierBottomNav(selectedIndex: 0),
       body: AsyncBody(

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../domain/return_request.dart';
 
 enum _StoreFilter {
@@ -44,10 +45,7 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
         overline: user?.name ?? '',
         title: 'Mes retours',
         actions: const [
-          SoonIconButton(
-              icon: Icons.notifications_none,
-              tooltip: 'Notifications',
-              message: 'Disponible au prochain sprint'),
+          NotificationBell(),
           LogoutButton(),
         ],
       ),

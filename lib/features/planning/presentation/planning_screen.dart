@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../review/presentation/supplier_home_screen.dart';
 import '../../driver/domain/tour.dart';
 import '../domain/collection.dart';
@@ -29,7 +30,7 @@ class PlanningScreen extends ConsumerWidget {
       appBar: const BigAppBar(
         overline: 'Responsable logistique',
         title: 'Collectes',
-        actions: [LogoutButton()],
+        actions: [NotificationBell(), LogoutButton()],
       ),
       bottomNavigationBar: const SupplierBottomNav(selectedIndex: 1),
       body: AsyncBody(

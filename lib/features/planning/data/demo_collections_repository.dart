@@ -1,13 +1,28 @@
+import 'package:flutter/foundation.dart';
+
 import '../../../core/demo/demo_database.dart';
 import '../../auth/domain/app_user.dart';
+import '../../notifications/domain/app_notification.dart';
 import '../../driver/domain/tour.dart';
 import '../../returns/domain/return_request.dart';
 import '../domain/collection.dart';
 import '../domain/planning.dart';
 
 class DemoCollectionsRepository implements CollectionsRepository {
-  DemoCollectionsRepository(this._db);
+  DemoCollectionsRepository(this._db, {NotificationsRepository? notifications})
+      : _notifications = notifications;
   final DemoDatabase _db;
+
+  /// Notifications des changements de statut (US18).
+  final NotificationsRepository? _notifications;
+
+  Future<void> _notify(List<AppNotification> list) async {
+    try {
+      await _notifications?.send(list);
+    } catch (e) {
+      debugPrint('Notification non envoyée : $e');
+    }
+  }
 
   @override
   Stream<List<Collection>> watchCollections() => _db.watch(
@@ -38,6 +53,7 @@ class DemoCollectionsRepository implements CollectionsRepository {
     }
     _db.collections[collectionId] = update.collection;
     _db.notify();
+    await _notify(notificationsForStopUpdate(update, driver));
     return update;
   }
 
@@ -75,6 +91,7 @@ class DemoCollectionsRepository implements CollectionsRepository {
     _db.collections[collection.id] = collection;
     _db.requests.addAll(updates);
     _db.notify();
+    await _notify(notificationsForCollectionAccepted(collection, by, at: now));
     return collection;
   }
 }
