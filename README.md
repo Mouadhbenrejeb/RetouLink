@@ -31,7 +31,31 @@ Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de 
 | US19 | Création de compte par l'administrateur avec rôle (et magasin pour un compte Magasin) |
 | T12–T15 | Architecture Flutter, Firebase (Auth, Firestore, règles), modèle de données, tests |
 
-L'espace Chauffeur est un écran d'attente (collectes au Sprint 3). La planification IA arrive au Sprint 2.
+## Sprint 2 — contenu livré (Should Have & IA)
+
+| Story | Fonctionnalité |
+|---|---|
+| US04 | Réinitialisation du mot de passe (confirmation neutre) |
+| US07 | Corriger et renvoyer une demande « À corriger » |
+| US08 | Détail et historique d'une demande côté magasin |
+| US12 | Demandes validées regroupées par zone |
+| US13 | Proposition de planification par IA (Gemini 2.5 Flash, Cloud Function) avec heuristique de secours |
+| US14 | Trajet de la collecte sur une carte CARTO |
+| US15 | Accepter, modifier ou refuser la proposition → collecte, demandes « Planifiée » |
+| US20 | Modifier le rôle ou désactiver un compte |
+| US21 | Véhicules, chauffeurs, magasins (zone, GPS) et dépôt |
+
+## Sprint 3 — contenu livré (chauffeur, notifications, livraison)
+
+| Story | Fonctionnalité |
+|---|---|
+| US11 | Filtres combinables du fournisseur : statut + magasin, nombre de résultats (« N demandes ») |
+| US16 | Espace Chauffeur « Ma tournée » : collectes attribuées (aujourd'hui d'abord), arrêts dans l'ordre avec heure prévue, adresse et colis, trajet sur la carte CARTO |
+| US17 | « Je suis arrivé » → « Collecté » ou « Problème » (commentaire obligatoire) ; collecte « En cours » puis « Terminée » ; demande « Collectée » avec historique ; suivi en temps réel par le magasin et la logistique |
+| US18 | Centre de notifications (cloche, non lues, marquer comme lu) + Cloud Function de push FCM |
+| T17 | Recette : [`docs/07-recette.md`](docs/07-recette.md) |
+| T18 | Version 1.0.0+3, icône Android, guide d'installation [`docs/08-installation.md`](docs/08-installation.md) |
+| T19 | Soutenance : [`docs/09-soutenance.md`](docs/09-soutenance.md) |
 
 ## Télécharger l'APK (Android)
 
@@ -90,8 +114,17 @@ Modèle de données Firestore :
 | `stores/{id}` | `name, address, lat, lng` |
 | `returnRequests/{id}` | `ref, storeId, storeName, createdBy, createdAt, status, items[{productName, productRef, quantity, reason}], parcels, comment, supplierNote, history[{status, by, at, note}]` |
 | `counters/returnRequests` | `last` (numéro de la dernière référence `RET-XXXX`) |
+| `vehicles/{id}` | `plate, label, capacityParcels, active` |
+| `settings/depot` | `name, address, lat, lng` |
+| `collections/{id}` | `zone, day, date, driverId, driverName, vehicleId, vehiclePlate, vehicleCapacity, status (accepted/inProgress/done/cancelled), stops[{order, requestId, ref, storeId, storeName, lat, lng, parcels, plannedTime, requestedBy, status (toDo/arrived/collected/problem), arrivedAt, doneAt, comment}], requestIds, totalParcels, distanceKm, durationMin, source, depot, createdBy, createdByUid, createdAt, completedAt?` |
+| `notifications/{id}` | `userId, title, body, requestId?, collectionId?, createdAt, read, createdBy` |
 
 Statuts : `pending` (En attente), `approved` (Validée), `rejected` (Refusée), `correction` (À corriger), `planned` (Planifiée), `collected` (Collectée).
+
+## Notifications (US18)
+
+- **Centre de notifications dans l'application** (cloche avec le nombre de non lues dans les espaces Magasin, Fournisseur et Chauffeur) : fonctionne sur le **plan gratuit Spark** et en mode démo. Les notifications sont des documents `notifications/{id}` `{ userId, title, body, requestId?, collectionId?, createdAt, read, createdBy }`, écrits par l'application au moment de chaque changement de statut (décision du fournisseur → magasin ; collecte acceptée → chauffeur et magasins ; arrêt collecté ou en problème, fin de tournée → magasin et logistique). Les règles Firestore ne laissent lire et marquer comme lues que ses propres notifications.
+- **Push FCM** : la Cloud Function `sendPushOnNotification` (`functions/index.js`, déclencheur `onDocumentCreated`) envoie un push à chaque nouveau document, vers les jetons `users/{uid}.fcmTokens`, et retire les jetons invalides. Elle nécessite le **plan Blaze** et un déploiement (`firebase deploy --only functions`). L'application ne contient pas encore `firebase_messaging` : l'enregistrement des jetons d'appareil reste à brancher (la règle `users/{uid}` autorise déjà chacun à écrire ses propres `fcmTokens`).
 
 ## Architecture
 
@@ -113,21 +146,26 @@ lib/
     returns/   demandes de retour (ReturnRequest, ReturnDraft)
     review/    décision du fournisseur (ReviewDecision, ReviewService)
     admin/     comptes et magasins (NewUserInput, Store)
-    driver/    espace chauffeur (Sprint 3)
+    planning/  zones, planification IA / heuristique, collectes, carte CARTO
+    driver/    tournée du chauffeur et mise à jour des arrêts (tour.dart)
+    notifications/ centre de notifications (AppNotification)
 test/
   domain/   règles métier et garde de rôle
   data/     dépôts de démo
   widget/   parcours complets par rôle
 ```
 
-Chaque dépôt est une interface (`AuthRepository`, `ReturnsRepository`, `UserAdminRepository`) avec une implémentation Firebase et une implémentation démo. Les écrans ne dépendent que des interfaces.
+Chaque dépôt est une interface (`AuthRepository`, `ReturnsRepository`, `UserAdminRepository`, `ResourcesRepository`, `CollectionsRepository`, `NotificationsRepository`) avec une implémentation Firebase et une implémentation démo. Les écrans ne dépendent que des interfaces.
 
 ## Qualité
 
 ```bash
 flutter analyze
-flutter test
+flutter test                    # règles métier, dépôts de démo, parcours d'écrans
+cd functions && node --test     # Cloud Functions (planification IA, push FCM)
 ```
+
+Installation, configuration Firebase et déploiement : [`docs/08-installation.md`](docs/08-installation.md).
 
 ## Workflow Git
 

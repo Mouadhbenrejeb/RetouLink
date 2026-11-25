@@ -16,6 +16,7 @@ import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/driver/presentation/driver_home_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/planning/presentation/collection_detail_screen.dart';
 import '../../features/planning/presentation/planning_screen.dart';
 import '../../features/planning/presentation/proposal_screen.dart';
@@ -87,6 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const StoreHomeScreen(),
         routes: [
           GoRoute(path: 'nouvelle', builder: (_, _) => const NewReturnScreen()),
+          GoRoute(path: 'notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(
             path: 'demande/:id',
             builder: (_, state) =>
@@ -105,6 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: UserRole.supplier.homePath,
         builder: (_, _) => const SupplierHomeScreen(),
         routes: [
+          GoRoute(path: 'notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(
             path: 'demande/:id',
             builder: (_, state) =>
@@ -129,8 +132,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-          path: UserRole.driver.homePath,
-          builder: (_, _) => const DriverHomeScreen()),
+        path: UserRole.driver.homePath,
+        builder: (_, _) => const DriverHomeScreen(),
+        routes: [
+          GoRoute(path: 'notifications', builder: (_, _) => const NotificationsScreen()),
+        ],
+      ),
       GoRoute(
         path: UserRole.admin.homePath,
         builder: (_, _) => const AdminHomeScreen(),

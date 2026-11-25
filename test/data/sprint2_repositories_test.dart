@@ -212,7 +212,7 @@ void main() {
       final tooSmall = p.copyWith(vehicle: db.vehicles['veh-partner']);
       expect(DemoCollectionsRepository(db).acceptProposal(tooSmall, supplier),
           throwsA(isA<PlanningException>()));
-      expect(db.collections, isEmpty);
+      expect(db.collections.keys, [demoTourId]);
       expect(db.requests['req-139']!.status, ReturnStatus.approved);
     });
   });

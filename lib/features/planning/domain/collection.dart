@@ -1,4 +1,5 @@
 import '../../auth/domain/app_user.dart';
+import '../../driver/domain/tour.dart';
 import '../../returns/domain/return_request.dart';
 import 'ai_planning.dart';
 import 'planning.dart';
@@ -19,6 +20,25 @@ enum CollectionStatus {
       .firstWhere((s) => s.name == name, orElse: () => CollectionStatus.accepted);
 }
 
+/// État d'un arrêt de la tournée (US16, US17).
+enum StopStatus {
+  toDo('À faire'),
+  arrived('Arrivé'),
+  collected('Collecté'),
+  problem('Problème');
+
+  const StopStatus(this.label);
+  final String label;
+
+  /// Arrêt terminé : plus aucune action possible.
+  bool get isFinal => this == StopStatus.collected || this == StopStatus.problem;
+
+  static StopStatus fromName(String? name) => StopStatus.values
+      .firstWhere((s) => s.name == name, orElse: () => StopStatus.toDo);
+}
+
+DateTime? _parseDate(Object? v) => v is String ? DateTime.tryParse(v) : null;
+
 /// Arrêt d'une collecte, dans l'ordre de passage.
 class CollectionStop {
   const CollectionStop({
@@ -31,7 +51,50 @@ class CollectionStop {
     required this.lng,
     required this.parcels,
     required this.plannedTime,
+    this.requestedBy,
+    this.status = StopStatus.toDo,
+    this.arrivedAt,
+    this.doneAt,
+    this.comment,
   });
+
+  /// uid du compte magasin auteur de la demande (destinataire des
+  /// notifications de collecte, US18).
+  final String? requestedBy;
+
+  final StopStatus status;
+
+  /// Heure de « Je suis arrivé ».
+  final DateTime? arrivedAt;
+
+  /// Heure de « Collecté » ou « Problème ».
+  final DateTime? doneAt;
+
+  /// Commentaire du chauffeur (obligatoire en cas de problème).
+  final String? comment;
+
+  CollectionStop copyWith({
+    StopStatus? status,
+    DateTime? arrivedAt,
+    DateTime? doneAt,
+    String? comment,
+  }) =>
+      CollectionStop(
+        order: order,
+        requestId: requestId,
+        ref: ref,
+        storeId: storeId,
+        storeName: storeName,
+        lat: lat,
+        lng: lng,
+        parcels: parcels,
+        plannedTime: plannedTime,
+        requestedBy: requestedBy,
+        status: status ?? this.status,
+        arrivedAt: arrivedAt ?? this.arrivedAt,
+        doneAt: doneAt ?? this.doneAt,
+        comment: comment ?? this.comment,
+      );
 
   final int order;
   final String requestId;
@@ -64,7 +127,11 @@ class CollectionStop {
         'lng': lng,
         'parcels': parcels,
         'plannedTime': plannedTime,
-        'status': 'toDo',
+        'requestedBy': requestedBy,
+        'status': status.name,
+        'arrivedAt': arrivedAt?.toIso8601String(),
+        'doneAt': doneAt?.toIso8601String(),
+        'comment': comment,
       };
 
   factory CollectionStop.fromMap(Map<String, dynamic> m) => CollectionStop(
@@ -77,6 +144,11 @@ class CollectionStop {
         lng: (m['lng'] as num?)?.toDouble() ?? 0,
         parcels: (m['parcels'] as num?)?.toInt() ?? 0,
         plannedTime: m['plannedTime'] as String? ?? '',
+        requestedBy: m['requestedBy'] as String?,
+        status: StopStatus.fromName(m['status'] as String?),
+        arrivedAt: _parseDate(m['arrivedAt']),
+        doneAt: _parseDate(m['doneAt']),
+        comment: m['comment'] as String?,
       );
 }
 
@@ -100,6 +172,8 @@ class Collection {
     this.rationale = '',
     required this.createdBy,
     required this.createdAt,
+    this.createdByUid,
+    this.completedAt,
   });
 
   final String id;
@@ -124,6 +198,39 @@ class Collection {
   final String createdBy;
   final DateTime createdAt;
 
+  /// uid du responsable logistique (destinataire des notifications, US18).
+  final String? createdByUid;
+
+  /// Fin de la tournée : tous les arrêts collectés ou en problème (US17).
+  final DateTime? completedAt;
+
+  Collection copyWith({
+    List<CollectionStop>? stops,
+    CollectionStatus? status,
+    DateTime? completedAt,
+  }) =>
+      Collection(
+        id: id,
+        zone: zone,
+        date: date,
+        driverId: driverId,
+        driverName: driverName,
+        vehicleId: vehicleId,
+        vehiclePlate: vehiclePlate,
+        vehicleCapacity: vehicleCapacity,
+        status: status ?? this.status,
+        stops: stops ?? this.stops,
+        distanceKm: distanceKm,
+        durationMin: durationMin,
+        source: source,
+        depot: depot,
+        rationale: rationale,
+        createdBy: createdBy,
+        createdAt: createdAt,
+        createdByUid: createdByUid,
+        completedAt: completedAt ?? this.completedAt,
+      );
+
   int get totalParcels => stops.fold(0, (s, r) => s + r.parcels);
 
   double get fillRate => vehicleCapacity == 0 ? 0 : totalParcels / vehicleCapacity;
@@ -131,9 +238,14 @@ class Collection {
   /// Clé du jour, « 2026-11-27 » (requêtes Firestore et disponibilités).
   String get day => formatIsoDate(date);
 
-  /// Collecte créée à partir d'une proposition acceptée.
+  /// Collecte créée à partir d'une proposition acceptée. [authors] donne,
+  /// pour chaque demande, l'uid du compte magasin qui l'a créée.
   factory Collection.fromProposal(PlanningProposal p,
-          {required String id, required String by, required DateTime at}) =>
+          {required String id,
+          required String by,
+          required DateTime at,
+          String? byUid,
+          Map<String, String> authors = const {}}) =>
       Collection(
         id: id,
         zone: p.zone,
@@ -156,6 +268,7 @@ class Collection {
               lng: s.lng,
               parcels: s.parcels,
               plannedTime: formatClock(p.plannedMinutes[i]),
+              requestedBy: authors[s.requestId],
             ),
         ],
         distanceKm: p.distanceKm,
@@ -165,6 +278,7 @@ class Collection {
         rationale: p.rationale,
         createdBy: by,
         createdAt: at,
+        createdByUid: byUid,
       );
 
   /// Champs enregistrés (les dates sont converties par le dépôt).
@@ -187,6 +301,8 @@ class Collection {
         'rationale': rationale,
         'depot': depot.toMap(),
         'createdBy': createdBy,
+        if (createdByUid != null) 'createdByUid': createdByUid,
+        if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
       };
 
   factory Collection.fromMap(String id, Map<String, dynamic> m,
@@ -214,6 +330,8 @@ class Collection {
         rationale: m['rationale'] as String? ?? '',
         createdBy: m['createdBy'] as String? ?? '',
         createdAt: createdAt,
+        createdByUid: m['createdByUid'] as String?,
+        completedAt: _parseDate(m['completedAt']),
       );
 }
 
@@ -277,6 +395,17 @@ abstract class CollectionsRepository {
   Stream<List<Collection>> watchCollections();
 
   Stream<Collection?> watchCollection(String id);
+
+  /// Collectes attribuées au chauffeur [driverId] (US16), en temps réel.
+  Stream<List<Collection>> watchDriverCollections(String driverId);
+
+  /// Mise à jour d'un arrêt par le chauffeur (US17) : « Je suis arrivé »,
+  /// « Collecté » (la demande passe « Collectée ») ou « Problème »
+  /// (commentaire obligatoire). La collecte passe « Terminée » quand tous
+  /// ses arrêts sont collectés ou en problème.
+  Future<StopUpdate> updateStop(
+      String collectionId, int order, StopAction action, AppUser driver,
+      {String? comment});
 
   /// Accepte la proposition : crée la collecte et passe ses demandes à
   /// « Planifiée » (avec une entrée d'historique), en une seule opération.

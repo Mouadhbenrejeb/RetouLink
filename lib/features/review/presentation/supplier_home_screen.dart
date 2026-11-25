@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../returns/domain/return_request.dart';
-
-enum _SupplierFilter { toReview, approved, all }
+import '../domain/request_filter.dart';
 
 /// Barre de navigation de l'espace Fournisseur / responsable logistique.
 class SupplierBottomNav extends StatelessWidget {
@@ -34,7 +34,8 @@ class SupplierBottomNav extends StatelessWidget {
       );
 }
 
-/// Espace Fournisseur : demandes à examiner, en attente d'abord (US09).
+/// Espace Fournisseur : demandes à examiner, en attente d'abord (US09),
+/// filtrables par statut et par magasin, filtres combinables (US11).
 class SupplierHomeScreen extends ConsumerStatefulWidget {
   const SupplierHomeScreen({super.key});
 
@@ -43,13 +44,7 @@ class SupplierHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _SupplierHomeScreenState extends ConsumerState<SupplierHomeScreen> {
-  _SupplierFilter _filter = _SupplierFilter.toReview;
-
-  bool _accepts(ReturnRequest r) => switch (_filter) {
-        _SupplierFilter.toReview => r.status == ReturnStatus.pending,
-        _SupplierFilter.approved => r.status == ReturnStatus.approved,
-        _SupplierFilter.all => true,
-      };
+  RequestFilter _filter = const RequestFilter();
 
   @override
   Widget build(BuildContext context) {
@@ -58,43 +53,70 @@ class _SupplierHomeScreenState extends ConsumerState<SupplierHomeScreen> {
       appBar: const BigAppBar(
         overline: 'Responsable logistique',
         title: 'Demandes',
-        actions: [
-          SoonIconButton(
-              icon: Icons.search,
-              tooltip: 'Rechercher',
-              message: 'Recherche et filtres : Sprint 3'),
-          LogoutButton(),
-        ],
+        actions: [NotificationBell(), LogoutButton()],
       ),
       bottomNavigationBar: const SupplierBottomNav(selectedIndex: 0),
       body: AsyncBody(
         value: requests,
         data: (list) {
-          final pending = list.where((r) => r.status == ReturnStatus.pending).length;
-          final visible = list.where(_accepts).toList();
+          final stores = storeOptions(list);
+          // Magasin choisi qui n'a plus de demande : retour à « Tous ».
+          final filter = stores.any((s) => s.id == _filter.storeId)
+              ? _filter
+              : _filter.withStore(null);
+          final visible = filter.apply(list);
+          final defaultView = filter.status == StatusFilter.toReview && filter.storeId == null;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              FilterChips<_SupplierFilter>(
+              FilterChips<StatusFilter>(
                 options: [
-                  ChipOption(_SupplierFilter.toReview, 'À examiner · $pending',
-                      key: const Key('supplier_filter_toReview')),
-                  const ChipOption(_SupplierFilter.approved, 'Validées',
-                      key: Key('supplier_filter_approved')),
-                  const ChipOption(_SupplierFilter.all, 'Toutes',
-                      key: Key('supplier_filter_all')),
+                  for (final f in StatusFilter.values)
+                    ChipOption(
+                        f,
+                        f == StatusFilter.toReview
+                            ? '${f.label} · ${filter.countFor(f, list)}'
+                            : f.label,
+                        key: Key('supplier_filter_${f.name}')),
                 ],
-                selected: _filter,
-                onSelected: (f) => setState(() => _filter = f),
+                selected: filter.status,
+                onSelected: (f) => setState(() => _filter = filter.withStatus(f)),
               ),
               const SizedBox(height: 12),
+              DropdownButtonFormField<String?>(
+                key: const Key('supplier_store_filter'),
+                initialValue: filter.storeId,
+                isExpanded: true,
+                borderRadius: BorderRadius.circular(12),
+                decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.storefront_outlined, size: 20)),
+                items: [
+                  const DropdownMenuItem<String?>(
+                      value: null, child: Text('Tous les magasins')),
+                  for (final s in stores)
+                    DropdownMenuItem<String?>(
+                        key: Key('store_option_${s.id}'),
+                        value: s.id,
+                        child: Text(s.name, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (id) => setState(() => _filter = filter.withStore(id)),
+              ),
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Text(resultCountLabel(visible.length),
+                    key: const Key('result_count'),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink2)),
+              ),
+              const SizedBox(height: 8),
               if (visible.isEmpty)
                 EmptyState(
                   icon: Icons.inbox_outlined,
-                  title: _filter == _SupplierFilter.toReview
-                      ? 'Aucune demande à examiner'
-                      : 'Aucune demande',
-                  message: 'Les nouvelles demandes des magasins apparaîtront ici.',
+                  title: defaultView ? 'Aucune demande à examiner' : 'Aucune demande',
+                  message: defaultView
+                      ? 'Les nouvelles demandes des magasins apparaîtront ici.'
+                      : 'Aucune demande ne correspond à ces filtres.',
                 ),
               for (final r in visible) ...[
                 _RequestTile(r),

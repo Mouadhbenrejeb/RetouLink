@@ -8,14 +8,22 @@
  * Flash. La clé de l'API Gemini est un secret Secret Manager
  * (GEMINI_API_KEY) : elle n'est jamais présente dans l'application.
  *
- * Déploiement : voir le README (section « Planification IA »).
+ * sendPushOnNotification (Firestore, US18) : pour chaque nouveau document
+ * notifications/{id}, envoie un push FCM aux appareils du destinataire
+ * (users/{uid}.fcmTokens) et retire les jetons invalides.
+ *
+ * Déploiement : voir le README et docs/08-installation.md (plan Blaze requis
+ * pour les Cloud Functions ; le centre de notifications de l'application
+ * fonctionne sans elles).
  */
 
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
+const {onDocumentCreated} = require('firebase-functions/v2/firestore');
 const {defineSecret} = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const {initializeApp} = require('firebase-admin/app');
-const {getFirestore} = require('firebase-admin/firestore');
+const {getFirestore, FieldValue} = require('firebase-admin/firestore');
+const {getMessaging} = require('firebase-admin/messaging');
 
 const {
   responseSchema,
@@ -23,6 +31,7 @@ const {
   validateProposal,
   sanitizeProposal,
 } = require('./planning');
+const {buildPushMessage, staleTokens} = require('./notifications');
 
 initializeApp();
 
@@ -172,5 +181,29 @@ exports.planCollection = onCall(
       );
     }
     return sanitizeProposal(proposal);
+  },
+);
+
+exports.sendPushOnNotification = onDocumentCreated(
+  {document: 'notifications/{notificationId}', region: 'europe-west1', maxInstances: 5},
+  async (event) => {
+    const data = event.data?.data();
+    if (!data || typeof data.userId !== 'string') return;
+    const db = getFirestore();
+    const userRef = db.doc(`users/${data.userId}`);
+    const user = (await userRef.get()).data();
+    if (!user || user.active === false) return;
+    const message = buildPushMessage(event.params.notificationId, data, user.fcmTokens);
+    if (!message) return; // aucun appareil enregistré : centre in-app uniquement
+    const result = await getMessaging().sendEachForMulticast(message);
+    const stale = staleTokens(message.tokens, result.responses);
+    if (stale.length > 0) {
+      await userRef.update({fcmTokens: FieldValue.arrayRemove(...stale)});
+    }
+    logger.info('Push envoyé', {
+      notificationId: event.params.notificationId,
+      success: result.successCount,
+      failure: result.failureCount,
+    });
   },
 );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retoulink/core/demo/demo_database.dart';
 import 'package:retoulink/core/widgets/app_button.dart';
 import 'package:retoulink/features/auth/domain/app_user.dart';
 import 'package:retoulink/features/planning/domain/planning.dart';
@@ -262,14 +263,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pageTitle(tester), 'Collectes');
-    expect(db.collections, hasLength(1));
+    expect(db.collections, hasLength(2));
     expect(db.requests['req-135']!.status, ReturnStatus.planned);
     expect(db.requests['req-137']!.status, ReturnStatus.planned);
     expect(find.byKey(const Key('zone_Gabès Nord')), findsNothing);
     expect(find.text('Collectes planifiées'), findsOneWidget);
 
     // Détail de la collecte.
-    await tester.tap(find.byKey(Key('collection_${db.collections.keys.single}')));
+    await tester.tap(find.byKey(Key('collection_${db.collections.keys.singleWhere((k) => k != demoTourId)}')));
     await tester.pumpAndSettle();
     expect(find.text('Magasin Ghannouch'), findsOneWidget);
     expect(find.byKey(const Key('route_map')), findsOneWidget);
@@ -311,7 +312,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('accept_proposal')));
     await tester.pumpAndSettle();
-    final c = db.collections.values.single;
+    final c = db.collections.values.singleWhere((c) => c.id != demoTourId);
     expect(c.vehicleId, 'veh-isuzu');
     expect(c.source, PlanningSource.manual);
     expect(c.stops.first.storeName, 'Magasin Médenine Nord');
@@ -327,7 +328,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pageTitle(tester), 'Collectes');
-    expect(db.collections, isEmpty);
+    expect(db.collections.keys, [demoTourId]);
     expect(db.requests['req-138']!.status, ReturnStatus.approved);
     await tester.scrollUntilVisible(find.byKey(const Key('zone_El Hamma')), 200);
     expect(find.byKey(const Key('zone_El Hamma')), findsOneWidget);

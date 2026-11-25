@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../review/presentation/supplier_home_screen.dart';
+import '../../driver/domain/tour.dart';
 import '../domain/collection.dart';
+import 'collection_detail_screen.dart';
 import '../domain/zone_groups.dart';
 
 /// Collectes à planifier : demandes validées regroupées par zone (US12).
@@ -19,14 +22,15 @@ class PlanningScreen extends ConsumerWidget {
     final today = DateTime.now();
     final upcoming = (ref.watch(collectionsProvider).value ?? const <Collection>[])
         .where((c) =>
-            c.status == CollectionStatus.accepted &&
-            !c.date.isBefore(DateTime(today.year, today.month, today.day)))
+            c.status == CollectionStatus.inProgress ||
+            (c.status != CollectionStatus.cancelled &&
+                !c.date.isBefore(DateTime(today.year, today.month, today.day))))
         .toList();
     return Scaffold(
       appBar: const BigAppBar(
         overline: 'Responsable logistique',
         title: 'Collectes',
-        actions: [LogoutButton()],
+        actions: [NotificationBell(), LogoutButton()],
       ),
       bottomNavigationBar: const SupplierBottomNav(selectedIndex: 1),
       body: AsyncBody(
@@ -129,13 +133,16 @@ class _CollectionTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                           '${c.driverName} · ${c.vehiclePlate} · '
-                          '${plural(c.stops.length, 'arrêt')} · ${c.totalParcels} colis',
+                          '${progressOf(c).done}/${plural(c.stops.length, 'arrêt')} · '
+                          '${c.totalParcels} colis',
+                          key: Key('collection_progress_${c.id}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
                     ],
                   ),
                 ),
+                CollectionBadge(c.status),
                 const Icon(Icons.chevron_right, color: AppColors.ink3),
               ],
             ),
