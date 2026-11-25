@@ -40,8 +40,8 @@ function buildPushMessage(notificationId, data, tokens) {
       body: typeof data.body === 'string' ? data.body.slice(0, MAX_BODY) : '',
     },
     data: payload,
-    android: {priority: 'high', notification: {channelId: 'retoulink_status'}},
-    webpush: {fcmOptions: {link: '/'}},
+    // Canal Android par défaut de FCM ; pas de lien web relatif (FCM exige HTTPS).
+    android: {priority: 'high'},
   };
 }
 

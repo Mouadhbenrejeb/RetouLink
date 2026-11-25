@@ -22,6 +22,7 @@ test('message multicast : titre, texte et liens vers la demande', () => {
   assert.equal(m.notification.body, notification.body);
   assert.deepEqual(m.data, {notificationId: 'n1', requestId: 'req-125', collectionId: 'col-today'});
   assert.equal(m.android.priority, 'high');
+  assert.equal(m.webpush, undefined);
 });
 
 test('rien à envoyer sans jeton, si déjà lue ou sans titre', () => {

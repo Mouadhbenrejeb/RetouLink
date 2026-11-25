@@ -54,7 +54,11 @@ class RouteMap extends ConsumerWidget {
                     maxZoom: 14,
                   ),
             interactionOptions: const InteractionOptions(
-              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+              // Pas de zoom à la molette : la page défile au-dessus de la carte
+              // (anomalie de recette T17) ; le pincement reste disponible.
+              flags: InteractiveFlag.all &
+                  ~InteractiveFlag.rotate &
+                  ~InteractiveFlag.scrollWheelZoom,
             ),
           ),
           children: [
