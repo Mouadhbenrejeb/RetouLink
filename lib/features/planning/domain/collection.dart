@@ -1,4 +1,5 @@
 import '../../auth/domain/app_user.dart';
+import '../../driver/domain/tour.dart';
 import '../../returns/domain/return_request.dart';
 import 'ai_planning.dart';
 import 'planning.dart';
@@ -397,6 +398,14 @@ abstract class CollectionsRepository {
 
   /// Collectes attribuées au chauffeur [driverId] (US16), en temps réel.
   Stream<List<Collection>> watchDriverCollections(String driverId);
+
+  /// Mise à jour d'un arrêt par le chauffeur (US17) : « Je suis arrivé »,
+  /// « Collecté » (la demande passe « Collectée ») ou « Problème »
+  /// (commentaire obligatoire). La collecte passe « Terminée » quand tous
+  /// ses arrêts sont collectés ou en problème.
+  Future<StopUpdate> updateStop(
+      String collectionId, int order, StopAction action, AppUser driver,
+      {String? comment});
 
   /// Accepte la proposition : crée la collecte et passe ses demandes à
   /// « Planifiée » (avec une entrée d'historique), en une seule opération.

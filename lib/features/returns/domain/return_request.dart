@@ -19,6 +19,9 @@ enum ReturnStatus {
   /// Seule une demande validée (et pas encore planifiée) peut être planifiée.
   bool get canBePlanned => this == ReturnStatus.approved;
 
+  /// Seule une demande planifiée peut être collectée par le chauffeur (US17).
+  bool get canBeCollected => this == ReturnStatus.planned;
+
   static ReturnStatus fromName(String? name) => ReturnStatus.values.firstWhere(
         (s) => s.name == name,
         orElse: () => throw FormatException('Statut inconnu : $name'),
@@ -161,6 +164,10 @@ class ReturnRequest {
         history: [...history, change],
         collectionId: collectionId,
       );
+
+  /// Colis collectés par le chauffeur : « Collectée » (US17).
+  /// La remarque du fournisseur n'est pas remplacée.
+  ReturnRequest collected(StatusChange change) => planned(change, collectionId ?? '');
 
   /// Contenu corrigé par le magasin et renvoyé au fournisseur (US07).
   ReturnRequest resubmitting({

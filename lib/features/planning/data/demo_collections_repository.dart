@@ -1,5 +1,6 @@
 import '../../../core/demo/demo_database.dart';
 import '../../auth/domain/app_user.dart';
+import '../../driver/domain/tour.dart';
 import '../../returns/domain/return_request.dart';
 import '../domain/collection.dart';
 import '../domain/planning.dart';
@@ -19,6 +20,26 @@ class DemoCollectionsRepository implements CollectionsRepository {
   Stream<List<Collection>> watchDriverCollections(String driverId) => _db.watch(() =>
       _db.collections.values.where((c) => c.driverId == driverId).toList()
         ..sort((a, b) => a.date.compareTo(b.date)));
+
+  @override
+  Future<StopUpdate> updateStop(
+      String collectionId, int order, StopAction action, AppUser driver,
+      {String? comment}) async {
+    final current = _db.collections[collectionId];
+    if (current == null) throw TourException('Collecte introuvable : $collectionId');
+    final update = decideStopUpdate(current, order, action, driver: driver, comment: comment);
+    final change = update.requestChange;
+    if (change != null) {
+      final r = _db.requests[update.stop.requestId];
+      if (r == null || !r.status.canBeCollected) {
+        throw TourException('La demande ${update.stop.ref} n\'est pas « Planifiée ».');
+      }
+      _db.requests[r.id] = r.collected(change);
+    }
+    _db.collections[collectionId] = update.collection;
+    _db.notify();
+    return update;
+  }
 
   @override
   Future<Collection> acceptProposal(PlanningProposal proposal, AppUser by) async {

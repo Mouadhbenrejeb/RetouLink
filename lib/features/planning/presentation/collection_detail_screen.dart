@@ -5,10 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../driver/domain/tour.dart';
+import '../../driver/presentation/stop_widgets.dart';
 import '../domain/collection.dart';
 import 'route_map.dart';
 
-/// Collecte acceptée (US15) : trajet, chauffeur, véhicule et arrêts.
+/// Collecte acceptée (US15) : trajet, chauffeur, véhicule et arrêts, avec
+/// l'avancement du chauffeur en temps réel (US17).
 class CollectionDetailScreen extends ConsumerWidget {
   const CollectionDetailScreen({super.key, required this.collectionId});
   final String collectionId;
@@ -72,6 +75,11 @@ class CollectionDetailScreen extends ConsumerWidget {
                   Text('Acceptée par ${c.createdBy} le ${formatDateTime(c.createdAt)} · '
                       '${c.source.label}',
                       style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
+                  const SizedBox(height: 12),
+                  Builder(builder: (_) {
+                    final p = progressOf(c);
+                    return TourProgress(done: p.done, total: p.total);
+                  }),
                   const SizedBox(height: 20),
                   const Text('Arrêts',
                       style: TextStyle(
@@ -83,28 +91,23 @@ class CollectionDetailScreen extends ConsumerWidget {
                         for (final (i, s) in c.stops.indexed) ...[
                           if (i > 0) const Divider(indent: 16, endIndent: 16),
                           ListTile(
-                            leading: CircleAvatar(
-                              radius: 14,
-                              backgroundColor: AppColors.primary,
-                              child: Text('${s.order}',
-                                  style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white)),
-                            ),
+                            key: Key('collection_stop_${s.order}'),
+                            leading: StopNumber(s),
                             title: Text(s.storeName,
                                 style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.ink)),
-                            subtitle: Text('${s.ref} · ${s.parcels} colis',
+                            subtitle: Text(
+                                [
+                                  '${s.ref} · ${s.parcels} colis · prévu ${s.plannedTime}',
+                                  ?stopTimeLine(s),
+                                  if (s.comment != null) 'Problème : ${s.comment}',
+                                ].join('\n'),
                                 style:
                                     const TextStyle(fontSize: 12, color: AppColors.ink3)),
-                            trailing: Text(s.plannedTime,
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.ink2)),
+                            isThreeLine: stopTimeLine(s) != null,
+                            trailing: StopBadge(s.status),
                             onTap: () => context.push('/fournisseur/demande/${s.requestId}'),
                           ),
                         ],
@@ -135,7 +138,9 @@ class CollectionBadge extends StatelessWidget {
         CollectionStatus.cancelled =>
           (background: AppColors.dangerContainer, foreground: AppColors.danger),
         CollectionStatus.done =>
-          (background: AppColors.surfaceVariant, foreground: AppColors.ink2),
+          (background: const Color(0xFFDCFCE7), foreground: AppColors.success),
+        CollectionStatus.inProgress =>
+          (background: AppColors.infoContainer, foreground: AppColors.info),
         _ => (background: const Color(0xFFEDE9FE), foreground: const Color(0xFF6D28D9)),
       });
 }
