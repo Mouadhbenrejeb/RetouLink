@@ -74,7 +74,7 @@ class PlanningInput {
 
 /// Origine d'une proposition de planification.
 enum PlanningSource {
-  ai('Gemini 2.5 Flash'),
+  ai('Gemini 3.8 Flash'),
   heuristic('Heuristique locale'),
   manual('Modifiée par la logistique');
 

@@ -4,7 +4,7 @@
  * Cloud Functions RetouLink.
  *
  * planCollection (callable, US13) : propose une collecte (date, chauffeur,
- * véhicule, ordre des arrêts) pour des demandes validées, avec Gemini 2.5
+ * véhicule, ordre des arrêts) pour des demandes validées, avec Gemini 3.8
  * Flash. La clé de l'API Gemini est un secret Secret Manager
  * (GEMINI_API_KEY) : elle n'est jamais présente dans l'application.
  *
@@ -36,7 +36,7 @@ const {buildPushMessage, staleTokens} = require('./notifications');
 initializeApp();
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
-const MODEL = 'gemini-2.5-flash';
+const MODEL = 'gemini-3.8-flash';
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const DEFAULT_DEPOT = {lat: 33.918, lng: 10.095};
 

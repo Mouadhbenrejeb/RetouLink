@@ -155,12 +155,12 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 - *Réalisé* : onglet « Collectes » ; regroupement par zone du magasin (`groupByZone`), total de colis et nombre de magasins, groupes les plus chargés d'abord.
 
 **US13 — Générer une proposition de planification par IA** (Should, 8 pts)
-*En tant que responsable logistique, je veux que l'IA (Gemini 2.5 Flash) propose une date de collecte, un chauffeur, un véhicule et l'ordre des arrêts afin de réduire les trajets et remplir les véhicules.*
+*En tant que responsable logistique, je veux que l'IA (Gemini 3.8 Flash) propose une date de collecte, un chauffeur, un véhicule et l'ordre des arrêts afin de réduire les trajets et remplir les véhicules.*
 - L'appel IA passe par une Cloud Function (clé API jamais dans l'application).
 - La proposition respecte la capacité du véhicule et la disponibilité du chauffeur.
 - La réponse de l'IA est validée (format JSON) avant affichage.
 - Le taux de remplissage estimé est affiché.
-- *Réalisé* : `PlanningService` avec deux implémentations — Cloud Function `planCollection` (Gemini 2.5 Flash, sortie JSON structurée validée côté serveur puis dans l'application) et heuristique locale déterministe (mode démo et secours automatique). Disponibilité : chauffeur « disponible », véhicule actif, pas déjà affectés ce jour-là ; pas de collecte le dimanche.
+- *Réalisé* : `PlanningService` avec deux implémentations — Cloud Function `planCollection` (Gemini 3.8 Flash, sortie JSON structurée validée côté serveur puis dans l'application) et heuristique locale déterministe (mode démo et secours automatique). Disponibilité : chauffeur « disponible », véhicule actif, pas déjà affectés ce jour-là ; pas de collecte le dimanche.
 
 **US14 — Afficher le trajet sur une carte CARTO** (Should, 5 pts)
 *En tant que responsable logistique, je veux voir le trajet et les arrêts sur une carte afin de vérifier la proposition.*

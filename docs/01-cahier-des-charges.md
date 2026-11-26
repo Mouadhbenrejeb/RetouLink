@@ -118,7 +118,7 @@ Chaque exigence est reliée aux user stories du backlog (`02-backlog-user-storie
 RetouLink est une application mobile Flutter connectée à Firebase :
 
 - **Magasin :** crée une demande, suit son statut, corrige si besoin.
-- **Fournisseur / Responsable logistique :** examine les demandes, puis vérifie la proposition de planification générée par l'IA (Gemini 2.5 Flash) et affichée sur une carte CARTO.
+- **Fournisseur / Responsable logistique :** examine les demandes, puis vérifie la proposition de planification générée par l'IA (Gemini 3.8 Flash) et affichée sur une carte CARTO.
 - **Chauffeur :** voit sa tournée sur la carte et met à jour chaque arrêt.
 - **Administrateur :** gère les comptes, les rôles et les ressources (véhicules, chauffeurs, magasins).
 
@@ -160,7 +160,7 @@ Pour que la planification soit réellement utile, les données suivantes doivent
 ## 11. Contraintes
 
 - **Délais :** calendrier du module (Sprint 1 démontré le 12/11/2026, Sprint 3 le 10/12/2026).
-- **Technologies imposées par l'équipe et validées par l'enseignante :** Flutter, Firebase, CARTO, Gemini 2.5 Flash.
+- **Technologies imposées par l'équipe et validées par l'enseignante :** Flutter, Firebase, CARTO, Gemini 3.8 Flash.
 - **Méthode :** Scrum, suivi dans Jira ; code versionné sur Git avec branches de fonctionnalité.
 - **Budget :** offres gratuites (Firebase Spark/Blaze avec quotas faibles, clé Gemini de développement).
 
