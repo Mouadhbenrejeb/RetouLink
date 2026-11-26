@@ -497,7 +497,7 @@
       "points": 8,
       "done": true,
       "title": "Générer une proposition de planification par IA",
-      "story": "En tant que responsable logistique, je veux que l'IA (Gemini 2.5 Flash) propose une date de collecte, un chauffeur, un véhicule et l'ordre des arrêts afin de réduire les trajets et remplir les véhicules.",
+      "story": "En tant que responsable logistique, je veux que l'IA (Gemini 3.8 Flash) propose une date de collecte, un chauffeur, un véhicule et l'ordre des arrêts afin de réduire les trajets et remplir les véhicules.",
       "criteria": [
         "L'appel IA passe par une Cloud Function (clé API jamais dans l'application)",
         "La proposition respecte la capacité du véhicule et la disponibilité du chauffeur",

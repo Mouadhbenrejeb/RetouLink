@@ -1,6 +1,6 @@
 {
   "name": "retoulink-functions",
-  "description": "Cloud Functions RetouLink : planification des collectes avec Gemini 2.5 Flash et notifications push FCM",
+  "description": "Cloud Functions RetouLink : planification des collectes avec Gemini 3.8 Flash et notifications push FCM",
   "private": true,
   "main": "index.js",
   "engines": {

@@ -9,7 +9,7 @@
 | Données temps réel | **Cloud Firestore** | API REST + base SQL, Realtime Database |
 | Logique serveur et appel IA | **Cloud Functions for Firebase** (Node.js / TypeScript) | Serveur Express hébergé, appel direct depuis l'app |
 | Cartographie | **Fonds de carte CARTO** affichés avec **flutter_map** | Google Maps SDK, Mapbox |
-| IA de planification | **Gemini 2.5 Flash** (API Gemini ou Vertex AI in Firebase) via Cloud Function | Algorithme d'optimisation seul, autre LLM |
+| IA de planification | **Gemini 3.8 Flash** (API Gemini ou Vertex AI in Firebase) via Cloud Function | Algorithme d'optimisation seul, autre LLM |
 | Gestion d'état | **Riverpod** | Provider, BLoC, setState |
 | Navigation | **go_router** avec redirection selon le rôle | Navigator 1.0 |
 | Gestion de projet | **Jira Software** (Scrum) | Trello |
@@ -37,7 +37,7 @@
 - **Écarté :** Google Maps (clé et facturation obligatoires, style moins neutre) ; Mapbox (quota et configuration plus lourds).
 - Contrainte : respecter les conditions d'utilisation et l'attribution de CARTO et d'OpenStreetMap.
 
-### Gemini 2.5 Flash pour la planification
+### Gemini 3.8 Flash pour la planification
 - Modèle rapide et peu coûteux, capable de produire une **sortie JSON structurée** à partir d'un schéma.
 - Bonne capacité à combiner des contraintes « souples » (créneau « matin uniquement », zone du chauffeur) que l'on aurait du mal à coder à la main.
 - **Pourquoi la clé reste côté serveur :** une clé placée dans l'application peut être extraite de l'APK et utilisée par n'importe qui, aux frais du projet. La Cloud Function vérifie aussi que l'appelant a le rôle `supplier`.
@@ -86,7 +86,7 @@ flowchart LR
         FCM[Cloud Messaging<br/>Sprint 3]
     end
 
-    Gemini[[Gemini 2.5 Flash]]
+    Gemini[[Gemini 3.8 Flash]]
     Carto[[Tuiles CARTO]]
     Routing[[Service de routage<br/>Sprint 2]]
 

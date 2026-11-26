@@ -2,7 +2,7 @@
 
 Application mobile de gestion des retours fournisseur — Projet Personnel, Master 2 Ingénierie de Développement Mobile, ISG Gabès (encadrante : Mme Nadia Ghaibi).
 
-Les magasins créent leurs demandes de retour, le fournisseur les valide, une IA (Gemini 2.5 Flash) propose la planification des collectes (date, chauffeur, véhicule, trajet sur carte CARTO) et le chauffeur met à jour l'avancement en temps réel.
+Les magasins créent leurs demandes de retour, le fournisseur les valide, une IA (Gemini 3.8 Flash) propose la planification des collectes (date, chauffeur, véhicule, trajet sur carte CARTO) et le chauffeur met à jour l'avancement en temps réel.
 
 ## Équipe et rôles Scrum
 
@@ -39,7 +39,7 @@ Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de 
 | US07 | Corriger et renvoyer une demande « À corriger » |
 | US08 | Détail et historique d'une demande côté magasin |
 | US12 | Demandes validées regroupées par zone |
-| US13 | Proposition de planification par IA (Gemini 2.5 Flash, Cloud Function) avec heuristique de secours |
+| US13 | Proposition de planification par IA (Gemini 3.8 Flash via Firebase AI Logic, ou Cloud Function) avec heuristique de secours |
 | US14 | Trajet de la collecte sur une carte CARTO |
 | US15 | Accepter, modifier ou refuser la proposition → collecte, demandes « Planifiée » |
 | US20 | Modifier le rôle ou désactiver un compte |
@@ -120,6 +120,13 @@ Modèle de données Firestore :
 | `notifications/{id}` | `userId, title, body, requestId?, collectionId?, createdAt, read, createdBy` |
 
 Statuts : `pending` (En attente), `approved` (Validée), `rejected` (Refusée), `correction` (À corriger), `planned` (Planifiée), `collected` (Collectée).
+
+## Planification par IA (US13)
+
+- **Par défaut : Firebase AI Logic** (Gemini Developer API, plan gratuit Spark). L'application construit le prompt (identifiants, positions GPS, colis et capacités uniquement : aucun nom ni téléphone), impose un schéma JSON à Gemini et revérifie la réponse (date, chauffeur, véhicule, capacité) avant de l'afficher. Modèles essayés dans l'ordre : `gemini-3.8-flash`, puis `gemini-3.5-flash-lite` si le premier est surchargé ou hors quota.
+- **Secours** : si Gemini ne répond pas (réseau, quota, surcharge) ou renvoie une proposition invalide, l'heuristique locale calcule la tournée et l'écran l'indique.
+- **Option Cloud Function** : `flutter build apk --dart-define=AI_CLOUD_FUNCTION=true` utilise la fonction `planCollection` (`functions/`), qui garde la clé Gemini côté serveur ; elle nécessite le plan Blaze et un déploiement.
+- **Console Firebase** : AI Logic activé (Gemini Developer API). App Check est en mode *surveillance* pour AI Logic jusqu'au 21/01/2027 (Firebase le réappliquera ensuite) : avant une publication sur le Play Store, intégrer App Check (Play Integrity) dans l'application.
 
 ## Notifications (US18)
 
