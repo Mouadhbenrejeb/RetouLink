@@ -74,7 +74,7 @@ PlanningProposal parseAiProposal(Map<String, dynamic> json, PlanningInput input)
 /// dans les tests).
 typedef AiCall = Future<Map<String, dynamic>> Function(Map<String, dynamic> payload);
 
-/// Planification par Gemini 2.5 Flash via la Cloud Function `planCollection`.
+/// Planification par Gemini 3.8 Flash via la Cloud Function `planCollection`.
 /// La clé de l'API reste côté serveur ; la réponse est revérifiée ici.
 class AiPlanningService implements PlanningService {
   const AiPlanningService(this._call);

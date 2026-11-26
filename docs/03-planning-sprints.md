@@ -48,7 +48,7 @@ T01 Espace Jira (Mouadh) · T02 Rôles Scrum (Abdelkader) · T03 Pitch (Abdelkad
 | US07 | Corriger une demande renvoyée | 3 | Jalila Zagrouba | `feature/US07-corriger-demande` |
 | US08 | Détail et historique d'une demande | 2 | Nacim Rached | `feature/US08-detail-historique` |
 | US12 | Regrouper les demandes validées par zone | 5 | Raouf Nafkha | `feature/US12-regroupement-zones` |
-| US13 | Proposition de planification par IA (Gemini 2.5 Flash) | 8 | Mouadh Rejeb | `feature/US13-planification-ia` |
+| US13 | Proposition de planification par IA (Gemini 3.8 Flash) | 8 | Mouadh Rejeb | `feature/US13-planification-ia` |
 | US14 | Trajet sur une carte CARTO | 5 | Jalila Zagrouba | `feature/US14-carte-carto` |
 | US15 | Accepter / modifier / refuser la proposition | 5 | Raouf Nafkha | `feature/US15-validation-proposition` |
 | US20 | Modifier le rôle ou désactiver un compte | 3 | Mouadh Rejeb | `feature/US20-modifier-desactiver-compte` |

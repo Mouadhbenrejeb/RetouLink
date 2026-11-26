@@ -33,7 +33,7 @@ L'icône de lancement est générée par `python tools/generate_launcher_icon.py
 |---|---|---|
 | Quand | `--dart-define=DEMO=true`, ou plateforme sans configuration Firebase (iOS, tests) | Android et Web avec `lib/firebase_options.dart` |
 | Données | `lib/core/demo/demo_database.dart` : 7 magasins de la région de Gabès, demandes dans tous les statuts, 4 véhicules, 3 chauffeurs, une tournée du jour pour `chauffeur@retoulink.tn`, quelques notifications | Cloud Firestore |
-| Planification (US13) | heuristique locale | Gemini 2.5 Flash via la Cloud Function `planCollection`, heuristique en secours |
+| Planification (US13) | heuristique locale | Gemini 3.8 Flash via la Cloud Function `planCollection`, heuristique en secours |
 | Notifications (US18) | centre de notifications in-app | centre in-app (plan gratuit) + push FCM si la fonction est déployée (plan Blaze) |
 
 Les écrans ne dépendent que des interfaces de dépôt : le comportement est identique dans les deux modes.
@@ -82,7 +82,7 @@ firebase deploy --only functions
 
 | Fonction | Déclencheur | Rôle |
 |---|---|---|
-| `planCollection` | appel (callable), région `europe-west1` | proposition de planification par Gemini 2.5 Flash, validée côté serveur (US13) |
+| `planCollection` | appel (callable), région `europe-west1` | proposition de planification par Gemini 3.8 Flash, validée côté serveur (US13) |
 | `sendPushOnNotification` | création de `notifications/{id}` | push FCM vers `users/{uid}.fcmTokens`, suppression des jetons invalides (US18) |
 
 Sans déploiement (plan Spark) : la planification utilise l'heuristique locale et les notifications restent visibles dans le centre de notifications de l'application. L'application n'enregistre pas encore de jeton FCM (`firebase_messaging` non intégré) : tant que ce n'est pas fait, `sendPushOnNotification` n'a aucun appareil à notifier.

@@ -10,7 +10,7 @@ flowchart LR
     Fournisseur([Acteur : Fournisseur /<br/>Responsable logistique])
     Chauffeur([Acteur : Chauffeur])
     Admin([Acteur : Administrateur])
-    IA[[Système externe :<br/>IA Gemini 2.5 Flash]]
+    IA[[Système externe :<br/>IA Gemini 3.8 Flash]]
 
     subgraph RetouLink [Système RetouLink]
         UC0((S'authentifier))
@@ -279,7 +279,7 @@ sequenceDiagram
     participant App as App Flutter
     participant CF as Cloud Function planCollection
     participant DB as Cloud Firestore
-    participant G as Gemini 2.5 Flash
+    participant G as Gemini 3.8 Flash
 
     F->>App: Sélectionne un groupe de demandes validées
     App->>CF: planCollection(requestIds) (jeton Firebase)

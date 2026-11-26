@@ -18,9 +18,11 @@ import '../features/planning/data/demo_collections_repository.dart';
 import '../features/planning/data/demo_resources_repository.dart';
 import '../features/planning/data/firebase_collections_repository.dart';
 import '../features/planning/data/firebase_ai_call.dart';
+import '../features/planning/data/firebase_ai_logic_call.dart';
 import '../features/planning/data/firebase_resources_repository.dart';
 import '../features/planning/domain/ai_planning.dart';
 import '../features/planning/domain/collection.dart';
+import '../features/planning/domain/gemini_planning.dart';
 import '../features/planning/domain/heuristic_planner.dart';
 import '../features/planning/domain/planning.dart';
 import '../features/planning/domain/resources.dart';
@@ -77,6 +79,12 @@ List<Override> demoOverrides(DemoDatabase db) {
   ];
 }
 
+/// IA de planification : Gemini 3.8 Flash via Firebase AI Logic (par défaut,
+/// sans Cloud Function) ou via la Cloud Function `planCollection`
+/// (`--dart-define=AI_CLOUD_FUNCTION=true`, plan Blaze). Dans les deux cas,
+/// l'heuristique locale prend le relais si l'IA ne répond pas.
+const _useCloudFunction = bool.fromEnvironment('AI_CLOUD_FUNCTION');
+
 /// Branche les dépôts Firebase (Firebase.initializeApp déjà appelé).
 List<Override> firebaseOverrides() {
   final db = FirebaseFirestore.instance;
@@ -92,8 +100,10 @@ List<Override> firebaseOverrides() {
     collectionsRepositoryProvider.overrideWithValue(
         FirebaseCollectionsRepository(db, notifications: notifications)),
     planningServiceProvider.overrideWithValue(FallbackPlanningService(
-      AiPlanningService(firebasePlanCollectionCall(
-          FirebaseFunctions.instanceFor(region: functionsRegion))),
+      _useCloudFunction
+          ? AiPlanningService(firebasePlanCollectionCall(
+              FirebaseFunctions.instanceFor(region: functionsRegion)))
+          : GeminiPlanningService(firebaseAiLogicCall()),
       const HeuristicPlanner(),
     )),
   ];
