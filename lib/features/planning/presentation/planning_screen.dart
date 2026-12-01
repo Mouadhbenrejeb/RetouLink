@@ -51,17 +51,6 @@ class PlanningScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text('Demandes validées à planifier, par zone',
-                  style: TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
-              const SizedBox(height: 10),
-              if (list.isEmpty)
-                const EmptyState(
-                  icon: Icons.route_outlined,
-                  title: 'Rien à planifier',
-                  message: 'Les demandes validées et pas encore planifiées '
-                      'apparaîtront ici, regroupées par zone.',
-                ),
               if (upcoming.isNotEmpty) ...[
                 const Text('Collectes planifiées',
                     style: TextStyle(
@@ -73,6 +62,17 @@ class PlanningScreen extends ConsumerWidget {
                 ],
                 const SizedBox(height: 10),
               ],
+              const Text('Demandes validées à planifier, par zone',
+                  style: TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+              const SizedBox(height: 10),
+              if (list.isEmpty)
+                const EmptyState(
+                  icon: Icons.route_outlined,
+                  title: 'Rien à planifier',
+                  message: 'Les demandes validées et pas encore planifiées '
+                      'apparaîtront ici, regroupées par zone.',
+                ),
               for (final g in list) ...[
                 ZoneGroupCard(
                   g,
