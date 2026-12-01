@@ -8,16 +8,35 @@ import '../domain/planning.dart';
 import '../domain/resources.dart';
 
 /// Fond de carte CARTO « Voyager » (tuiles raster, sous-domaines a–d).
+/// Depuis 2026, CARTO exige une clé d'API pour ses fonds de carte : sans
+/// clé, chaque tuile affiche « API KEY REQUIRED ».
 const cartoVoyagerUrl =
     'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
 
+/// Fond OpenStreetMap standard (sans clé), utilisé par défaut.
+const osmUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+/// Clé CARTO éventuelle : `flutter build apk --dart-define=CARTO_API_KEY=…`.
+const cartoApiKey = String.fromEnvironment('CARTO_API_KEY');
+
+/// Source des tuiles : CARTO si une clé est fournie, sinon OpenStreetMap.
+({String url, List<String> subdomains, String attribution}) mapTileSource(
+        {String cartoKey = cartoApiKey}) =>
+    cartoKey.isEmpty
+        ? (url: osmUrl, subdomains: const <String>[], attribution: '© OpenStreetMap contributors')
+        : (
+            url: '$cartoVoyagerUrl?api_key=$cartoKey',
+            subdomains: const ['a', 'b', 'c', 'd'],
+            attribution: '© OpenStreetMap contributors © CARTO',
+          );
+
 /// Mention obligatoire des fournisseurs des données et des tuiles.
-const mapAttribution = '© OpenStreetMap contributors © CARTO';
+final mapAttribution = mapTileSource().attribution;
 
 /// Désactivé dans les tests (pas d'accès réseau aux tuiles).
 final mapTilesEnabledProvider = Provider<bool>((ref) => true);
 
-/// Trajet d'une collecte sur la carte CARTO (US14) : dépôt, magasins
+/// Trajet d'une collecte sur la carte (US14 ; CARTO ou OpenStreetMap) : dépôt, magasins
 /// numérotés dans l'ordre de passage et tracé dépôt → arrêts → dépôt.
 class RouteMap extends ConsumerWidget {
   const RouteMap({super.key, required this.depot, required this.stops, this.height = 260});
@@ -64,8 +83,8 @@ class RouteMap extends ConsumerWidget {
           children: [
             if (tiles)
               TileLayer(
-                urlTemplate: cartoVoyagerUrl,
-                subdomains: const ['a', 'b', 'c', 'd'],
+                urlTemplate: mapTileSource().url,
+                subdomains: mapTileSource().subdomains,
                 userAgentPackageName: 'tn.isggabes.retoulink',
                 maxZoom: 19,
               ),
@@ -115,19 +134,19 @@ class RouteMap extends ConsumerWidget {
                   ),
               ],
             ),
-            const Align(
+            Align(
               alignment: Alignment.bottomRight,
               child: Padding(
-                padding: EdgeInsets.all(6),
+                padding: const EdgeInsets.all(6),
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: Color(0xCCFFFFFF),
                     borderRadius: BorderRadius.all(Radius.circular(6)),
                   ),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     child: Text(mapAttribution,
-                        style: TextStyle(fontSize: 10, color: AppColors.ink2)),
+                        style: const TextStyle(fontSize: 10, color: AppColors.ink2)),
                   ),
                 ),
               ),

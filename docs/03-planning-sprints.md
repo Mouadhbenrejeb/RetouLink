@@ -165,13 +165,24 @@ Vélocité du Sprint 1 (39 points) comparable à la charge du Sprint 2 (36 point
 7. **US15** : « Modifier » → fourgonnette de 8 colis → capacité dépassée, acceptation bloquée → camion Isuzu → « Accepter » → collecte planifiée, demandes « Planifiée » ; *Magasin* Médenine : statut « Planifiée » avec la date de collecte dans l'historique. Refus d'une autre proposition : les demandes restent à planifier.
 8. **Qualité** : `flutter analyze`, `flutter test`, tests de la Cloud Function (`node --test`), règles Firestore.
 
+**Rétrospective du Sprint 2 — synthèse**
+
+| Ce qui a bien fonctionné | Ce qui peut être amélioré | Actions pour le Sprint 3 |
+|---|---|---|
+| Une branche `feature/USxx-…` par story, fusionnée dans `develop` après `flutter analyze` et `flutter test` : historique Git lisible, story ↔ commit ↔ ticket Jira | Les APK étaient construits en parallèle d'autres compilations : manque de mémoire, un APK de démo invalide détecté avant publication | Construire les APK un par un et comparer leurs empreintes avant publication (Mouadh) |
+| L'heuristique locale a permis de démontrer la planification sans dépendre de l'IA | La Cloud Function Gemini n'était pas déployée (plan Blaze requis) et Gemini 2.5 Flash a été retiré par Google | Gemini branché via Firebase AI Logic (gratuit), modèle 3.8 Flash puis 3.5 Flash-Lite, heuristique en secours — fait en v1.1.0 (Mouadh) |
+| Données de planification (GPS, zones, véhicules) saisies par l'admin et par un script de remplissage | Les tuiles CARTO exigent désormais une clé d'API : carte vide hors démo | Fond OpenStreetMap par défaut, CARTO activable avec une clé — fait en v1.1.1 (Jalila) |
+| | Les tests utilisateurs (T11) n'ont pas encore été menés | T11 reporté au Sprint 3 : 5 testeurs sur le prototype Figma et l'APK (Nacim) |
+
+Le Sprint 2 est clôturé dans Jira (9 stories terminées, 36 points) ; T11 (3 points) passe au Sprint 3.
+
 ## 8. Revue du Sprint 3 (10/12/2026)
 
 **Objectif** : le chauffeur suit sa tournée et met à jour chaque arrêt, le magasin et la logistique suivent l'avancement en temps réel et sont notifiés ; l'application est recettée, packagée (version 1.0.0) et la soutenance est préparée.
 
 | Indicateur | Valeur |
 |---|---|
-| Points engagés | 20 |
+| Points engagés | 23 (20 + T11 reporté du Sprint 2) |
 | Points terminés (DoD) | à compléter en revue |
 | Vélocité | à compléter en revue |
 | Stories reportées | à compléter en revue (limite connue : enregistrement des jetons FCM dans l'application, voir US18) |

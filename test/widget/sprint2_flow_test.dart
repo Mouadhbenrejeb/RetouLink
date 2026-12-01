@@ -236,7 +236,7 @@ void main() {
     expect(find.byKey(const Key('map_stop_1')), findsOneWidget);
     expect(find.byKey(const Key('map_stop_2')), findsOneWidget);
     expect(find.byKey(const Key('map_stop_3')), findsNothing);
-    expect(find.text('© OpenStreetMap contributors © CARTO'), findsOneWidget);
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
     // Distance et durée totales.
     expect(find.descendant(
             of: find.byKey(const Key('proposal_distance')),
