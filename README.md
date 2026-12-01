@@ -128,6 +128,10 @@ Statuts : `pending` (En attente), `approved` (Validée), `rejected` (Refusée), 
 - **Option Cloud Function** : `flutter build apk --dart-define=AI_CLOUD_FUNCTION=true` utilise la fonction `planCollection` (`functions/`), qui garde la clé Gemini côté serveur ; elle nécessite le plan Blaze et un déploiement.
 - **Console Firebase** : AI Logic activé (Gemini Developer API). App Check est en mode *surveillance* pour AI Logic jusqu'au 21/01/2027 (Firebase le réappliquera ensuite) : avant une publication sur le Play Store, intégrer App Check (Play Integrity) dans l'application.
 
+## Carte (US14, US16)
+
+CARTO exige désormais une clé d'API pour ses fonds de carte (sans clé, chaque tuile affiche « API KEY REQUIRED »). L'application utilise donc par défaut les tuiles **OpenStreetMap** (sans clé, mention « © OpenStreetMap contributors »). Avec un compte CARTO : `flutter build apk --dart-define=CARTO_API_KEY=<clé>` réactive le fond CARTO « Voyager ».
+
 ## Notifications (US18)
 
 - **Centre de notifications dans l'application** (cloche avec le nombre de non lues dans les espaces Magasin, Fournisseur et Chauffeur) : fonctionne sur le **plan gratuit Spark** et en mode démo. Les notifications sont des documents `notifications/{id}` `{ userId, title, body, requestId?, collectionId?, createdAt, read, createdBy }`, écrits par l'application au moment de chaque changement de statut (décision du fournisseur → magasin ; collecte acceptée → chauffeur et magasins ; arrêt collecté ou en problème, fin de tournée → magasin et logistique). Les règles Firestore ne laissent lire et marquer comme lues que ses propres notifications.
