@@ -135,7 +135,7 @@ void main() {
       await loginAs(tester, 'fournisseur@retoulink.tn');
       await _tab(tester, 'Profil');
       expect(pageTitle(tester), 'Profil');
-      expect(_selectedTab(tester), 2);
+      expect(_selectedTab(tester), 3); // après « Statistiques » (US22)
       expect(_text(tester, 'profile_email'), 'fournisseur@retoulink.tn');
       expect(_inside('profile_role', find.text('Fournisseur')), findsOneWidget);
       expect(find.byKey(const Key('profile_store')), findsNothing);
@@ -230,6 +230,7 @@ void main() {
       'fournisseur@retoulink.tn': {
         'Demandes': 'Demandes',
         'Collectes': 'Collectes',
+        'Statistiques': 'Statistiques',
         'Profil': 'Profil',
       },
       'chauffeur@retoulink.tn': {

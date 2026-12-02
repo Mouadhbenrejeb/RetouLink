@@ -27,6 +27,7 @@ import '../../features/returns/presentation/store_home_screen.dart';
 import '../../features/returns/presentation/store_request_detail_screen.dart';
 import '../../features/returns/presentation/store_tracking_screen.dart';
 import '../../features/review/presentation/review_detail_screen.dart';
+import '../../features/review/presentation/statistics_screen.dart';
 import '../../features/review/presentation/supplier_home_screen.dart';
 import '../providers.dart';
 
@@ -114,6 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: 'notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(path: 'profil', builder: (_, _) => const ProfileScreen()),
+          GoRoute(path: 'statistiques', builder: (_, _) => const StatisticsScreen()),
           GoRoute(
             path: 'demande/:id',
             builder: (_, state) =>

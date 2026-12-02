@@ -378,6 +378,75 @@ class DemoDatabase {
                 status: ReturnStatus.approved, by: supplier, at: daysAgo(days - 1)),
           ],
         ),
+      // Historique (US22) : demandes déjà collectées ou refusées, sur
+      // plusieurs mois, pour le tableau de bord statistique.
+      for (final (number, storeId, days, parcels, items, collected, delayH) in const [
+        (101, 'store-elhamma', 120, 3,
+            [('Lait demi-écrémé 1 L', 'LD-1000', 12, ReturnReason.unsold)], true, 6),
+        (104, 'store-chenini', 150, 2,
+            [('Fromage frais 200 g', 'FF-200', 10, ReturnReason.shortDate)], true, 30),
+        (106, 'store-ghannouch', 200, 4,
+            [('Eau minérale 1,5 L (pack de 6)', 'EM-156', 20, ReturnReason.deliveryError)],
+            false, 48),
+        (110, 'store-medenine', 40, 4,
+            [('Fromage frais 200 g', 'FF-200', 16, ReturnReason.shortDate)], true, 4),
+        (112, 'store-ghannouch', 52, 3, [
+          ('Beurre doux 250 g', 'BD-250', 10, ReturnReason.unsold),
+          ('Lait demi-écrémé 1 L', 'LD-1000', 8, ReturnReason.damaged),
+        ], true, 26),
+        (114, 'store-metouia', 60, 2,
+            [('Yaourt nature 500 g', 'YN-500', 9, ReturnReason.shortDate)], false, 3),
+        (116, 'store-mareth', 75, 5,
+            [('Eau minérale 1,5 L (pack de 6)', 'EM-156', 24, ReturnReason.deliveryError)],
+            true, 20),
+        (118, 'store-medenine', 85, 2,
+            [('Jus d\'orange 1 L', 'JO-100', 8, ReturnReason.damaged)], true, 7),
+        (120, 'store-chenini', 24, 3, [
+          ('Lait demi-écrémé 1 L', 'LD-1000', 14, ReturnReason.damaged),
+          ('Yaourt nature 500 g', 'YN-500', 6, ReturnReason.shortDate),
+        ], true, 5),
+        (122, 'store-mareth', 18, 2,
+            [('Eau minérale 1,5 L (pack de 6)', 'EM-156', 12, ReturnReason.deliveryError)],
+            true, 22),
+        (123, 'store-elhamma', 15, 1,
+            [('Jus d\'orange 1 L', 'JO-100', 6, ReturnReason.damaged)], false, 20),
+      ])
+        req(
+          number: number,
+          storeId: storeId,
+          createdBy: storeId == 'store-medenine' ? 'u-store2' : 'u-$storeId',
+          at: daysAgo(days, 9),
+          parcels: parcels,
+          items: [
+            for (final (product, ref, qty, reason) in items)
+              ReturnItem(
+                  productName: product, productRef: ref, quantity: qty, reason: reason),
+          ],
+          later: collected
+              ? [
+                  StatusChange(
+                      status: ReturnStatus.approved,
+                      by: supplier,
+                      at: daysAgo(days, 9).add(Duration(hours: delayH))),
+                  StatusChange(
+                      status: ReturnStatus.planned,
+                      by: supplier,
+                      at: daysAgo(days - 2, 16),
+                      note: 'Collecte du ${frenchDate(daysAgo(days - 3))} · '
+                          'Hichem Mansouri · 225 TU 1046'),
+                  StatusChange(
+                      status: ReturnStatus.collected,
+                      by: 'Hichem Mansouri',
+                      at: daysAgo(days - 3, 10)),
+                ]
+              : [
+                  StatusChange(
+                      status: ReturnStatus.rejected,
+                      by: supplier,
+                      at: daysAgo(days, 9).add(Duration(hours: delayH)),
+                      note: 'Retour hors délai contractuel.'),
+                ],
+        ),
     ];
     for (final r in seeded) {
       db.requests[r.id] = r;
