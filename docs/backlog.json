@@ -106,7 +106,9 @@
       "name": "Sprint 3 – Chauffeur, stabilisation & packaging",
       "start": "2026-11-26",
       "end": "2026-12-10",
-      "goal": "Suivi des collectes par le chauffeur, notifications, recette, optimisation et livraison."
+      "goal": "Suivi des collectes par le chauffeur, notifications, recette, optimisation et livraison.",
+      "velocity": 20,
+      "closed": "2026-12-02"
     }
   ],
   "items": [
@@ -224,13 +226,14 @@
       "id": "T11",
       "type": "Tâche",
       "epic": "E0",
-      "sprint": "S1",
+      "sprint": null,
       "carriedOverFrom": "S0",
       "assignee": "NR",
       "moscow": "Should",
       "points": 3,
       "done": false,
-      "title": "Prototype interactif Figma et tests utilisateurs (5 testeurs)"
+      "title": "Prototype interactif Figma et tests utilisateurs (5 testeurs)",
+      "note": "Prototype Figma réalisé ; tests utilisateurs à mener (remis au backlog à la clôture du Sprint 3)."
     },
     {
       "id": "US01",
