@@ -57,6 +57,11 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
               selectedIcon: Icons.route,
               label: 'Collectes',
               path: '/fournisseur/collectes'),
+          const NavItem(
+              icon: Icons.insights_outlined,
+              selectedIcon: Icons.insights,
+              label: 'Statistiques',
+              path: '/fournisseur/statistiques'),
           _profileOf(role),
         ],
       UserRole.driver => [
