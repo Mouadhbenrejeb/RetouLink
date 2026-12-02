@@ -13,26 +13,8 @@ class AdminBottomNav extends StatelessWidget {
   final int selectedIndex;
 
   @override
-  Widget build(BuildContext context) => AppBottomNav(
-        selectedIndex: selectedIndex,
-        items: const [
-          NavItem(
-              icon: Icons.group_outlined,
-              selectedIcon: Icons.group,
-              label: 'Utilisateurs',
-              path: '/admin'),
-          NavItem(
-              icon: Icons.local_shipping_outlined,
-              selectedIcon: Icons.local_shipping,
-              label: 'Flotte',
-              path: '/admin/flotte'),
-          NavItem(
-              icon: Icons.storefront_outlined,
-              selectedIcon: Icons.storefront,
-              label: 'Magasins',
-              path: '/admin/magasins'),
-        ],
-      );
+  Widget build(BuildContext context) =>
+      RoleBottomNav(role: UserRole.admin, selectedIndex: selectedIndex);
 }
 
 /// Espace Administrateur : liste des comptes et de leurs rôles.

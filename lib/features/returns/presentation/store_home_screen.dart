@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../auth/domain/app_user.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../domain/return_request.dart';
 
@@ -55,18 +56,8 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Nouvelle demande'),
       ),
-      bottomNavigationBar: const AppBottomNav(items: [
-        NavItem(
-            icon: Icons.inventory_2_outlined,
-            selectedIcon: Icons.inventory_2,
-            label: 'Retours'),
-        NavItem(
-            icon: Icons.local_shipping_outlined,
-            selectedIcon: Icons.local_shipping,
-            label: 'Suivi'),
-        NavItem(
-            icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
-      ]),
+      bottomNavigationBar:
+          const RoleBottomNav(role: UserRole.store, selectedIndex: 0),
       body: AsyncBody(
         value: requests,
         data: (list) {

@@ -57,6 +57,14 @@ Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de 
 | T18 | Version 1.0.0+3, icône Android, guide d'installation [`docs/08-installation.md`](docs/08-installation.md) |
 | T19 | Soutenance : [`docs/09-soutenance.md`](docs/09-soutenance.md) |
 
+## Finalisation — onglets de navigation
+
+| Écran | Fonctionnalité |
+|---|---|
+| Magasin › Suivi (`/magasin/suivi`) | Demandes en cours avec étapes « Créée → Examinée → Planifiée → Collectée », dernier changement, date de collecte ; demandes collectées depuis 14 jours |
+| Profil (`/magasin/profil`, `/fournisseur/profil`, `/chauffeur/profil`) | Nom, initiales, e-mail, rôle, magasin, version, « Changer mon mot de passe » (lien de réinitialisation), déconnexion |
+| Chauffeur › Planning (`/chauffeur/planning`) | Collectes à venir jour par jour puis terminées des 7 derniers jours ; une ligne ouvre « Ma tournée » sur cette collecte |
+
 ## Télécharger l'APK (Android)
 
 La dernière version de démo est publiée dans les [Releases](https://github.com/Mouadhbenrejeb/RetouLink/releases) :

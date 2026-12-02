@@ -5,6 +5,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../admin/domain/user_admin.dart';
+import '../../auth/domain/app_user.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../planning/domain/collection.dart';
 import '../../planning/presentation/route_map.dart';
@@ -16,7 +17,10 @@ import 'stop_widgets.dart';
 /// carte CARTO. À chaque arrêt : « Je suis arrivé » → « Collecté », ou
 /// « Problème » avec un commentaire obligatoire (US17).
 class DriverHomeScreen extends ConsumerStatefulWidget {
-  const DriverHomeScreen({super.key});
+  const DriverHomeScreen({super.key, this.initialCollectionId});
+
+  /// Collecte à afficher à l'ouverture (depuis le planning).
+  final String? initialCollectionId;
 
   @override
   ConsumerState<DriverHomeScreen> createState() => _DriverHomeScreenState();
@@ -24,7 +28,15 @@ class DriverHomeScreen extends ConsumerStatefulWidget {
 
 class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
   /// Collecte affichée ; `null` : la première de la tournée.
-  String? _selectedId;
+  late String? _selectedId = widget.initialCollectionId;
+
+  @override
+  void didUpdateWidget(DriverHomeScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.initialCollectionId != old.initialCollectionId) {
+      _selectedId = widget.initialCollectionId;
+    }
+  }
 
   /// Arrêt en cours d'enregistrement (bouton en chargement).
   int? _busyOrder;
@@ -71,14 +83,8 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
         title: 'Ma tournée',
         actions: const [NotificationBell(), LogoutButton()],
       ),
-      bottomNavigationBar: const AppBottomNav(items: [
-        NavItem(icon: Icons.map_outlined, selectedIcon: Icons.map, label: 'Tournée'),
-        NavItem(
-            icon: Icons.calendar_month_outlined,
-            selectedIcon: Icons.calendar_month,
-            label: 'Planning'),
-        NavItem(icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
-      ]),
+      bottomNavigationBar:
+          const RoleBottomNav(role: UserRole.driver, selectedIndex: 0),
       body: AsyncBody(
         value: collections,
         data: (all) {

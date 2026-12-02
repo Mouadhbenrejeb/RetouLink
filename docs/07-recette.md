@@ -16,6 +16,8 @@ Responsable : Nacim Rached (UX & tests). Branche : `feature/T17-recette`.
 | `flutter test` | All tests passed! (134 tests) |
 | `cd functions && node --test` | 9 tests, 9 pass, 0 fail |
 | `flutter build web --dart-define=DEMO=true` | Build réussi (`build/web`) |
+| `flutter analyze` (02/12/2026, `feature/suivi-profil-planning`) | No issues found! |
+| `flutter test` (02/12/2026, `feature/suivi-profil-planning`) | All tests passed! (154 tests) |
 
 ## 3. Cas de test du Sprint 3
 
@@ -79,6 +81,26 @@ Responsable : Nacim Rached (UX & tests). Branche : `feature/T17-recette`.
 | R-T17-01 | Tournée du chauffeur sur un téléphone 360 × 780 dp | Pas de débordement, boutons ≥ 48 dp, cibles libellées (guidelines Flutter) | auto (`recette_sprint3_test`) | Réussi |
 | R-T17-02 | Boîte « Problème » sur téléphone | Champ visible, annulation possible | auto (`recette_sprint3_test`) | Réussi |
 | R-T17-03 | Lecteur d'écran (TalkBack) sur « Ma tournée » | Cloche, boutons d'arrêt et avancement annoncés | manuel | à exécuter |
+
+### Finalisation — onglets Suivi, Profil et Planning
+
+Branche `feature/suivi-profil-planning` : les onglets qui affichaient « Disponible au prochain sprint » ouvrent désormais un écran réel. Tests : `test/widget/suivi_profil_planning_test.dart` (écrans, mode démo) et `test/domain/suivi_planning_test.dart` (règles). Exécution du 02/12/2026.
+
+| ID | Scénario | Résultat attendu | Type | Statut |
+|---|---|---|---|---|
+| R-FIN-01 | Magasin `magasin@` → onglet « Suivi » | Demandes en cours RET-0148, RET-0146, RET-0141, RET-0125 (pas la refusée RET-0132), chacune avec le suivi « Créée → Examinée → Planifiée → Collectée » et l'étape courante mise en avant | auto (`suivi_profil_planning_test`) | Réussi |
+| R-FIN-02 | Demande à corriger dans le suivi | Étape « Examinée » signalée « À corriger », dernier changement (date, auteur) et remarque du fournisseur | auto (`suivi_profil_planning_test`) | Réussi |
+| R-FIN-03 | Demande planifiée dans le suivi | Encadré de collecte (date, chauffeur, véhicule) tiré de l'historique | auto (`suivi_profil_planning_test`, `suivi_planning_test`) | Réussi |
+| R-FIN-04 | Toucher une demande du suivi | Ouverture du détail de la demande, retour au suivi | auto (`suivi_profil_planning_test`) | Réussi |
+| R-FIN-05 | Demande collectée il y a 2 jours, aucune en cours | État vide « Aucune demande en cours » et section « Récemment collectées » (14 jours) | auto (`suivi_profil_planning_test`, `suivi_planning_test`) | Réussi |
+| R-FIN-06 | Profil du magasin | Nom, initiales « MG », e-mail, badge « Magasin », magasin rattaché, version 1.1.2, onglet « Profil » sélectionné | auto (`suivi_profil_planning_test`) | Réussi |
+| R-FIN-07 | « Changer mon mot de passe » depuis le profil | Lien de réinitialisation envoyé, confirmation affichée avec l'adresse | auto (`suivi_profil_planning_test`) | Réussi |
+| R-FIN-08 | Profil du fournisseur puis du chauffeur | Rôle correct, pas de magasin, barre de navigation du rôle ; « Se déconnecter » ramène à la connexion | auto (`suivi_profil_planning_test`) | Réussi |
+| R-FIN-09 | Chauffeur `chauffeur@` → onglet « Planning » | Collecte `col-today` sous « Aujourd'hui », « 4 arrêts · 8 colis », badge « Planifiée » ; la ligne ouvre « Ma tournée » | auto (`suivi_profil_planning_test`) | Réussi |
+| R-FIN-10 | Collecte du lendemain dans le planning | Listée après celle du jour sous « Demain » ; la toucher ouvre « Ma tournée » sur cette collecte (« Prochaine collecte ») | auto (`suivi_profil_planning_test`) | Réussi |
+| R-FIN-11 | Planning : collectes terminées depuis plus de 7 jours, chauffeur sans collecte | Exclues ; état vide « Aucune collecte planifiée » | auto (`suivi_planning_test`, `suivi_profil_planning_test`) | Réussi |
+| R-FIN-12 | Tous les onglets de chaque rôle (magasin, fournisseur, chauffeur, admin) | Chaque onglet ouvre son écran, aucun message « prochain sprint » ; routes autorisées par la garde de rôle | auto (`suivi_profil_planning_test`, `suivi_planning_test`) | Réussi |
+| R-FIN-13 | Mode Firebase : suivi du magasin et réinitialisation du mot de passe depuis le profil | Mise à jour en temps réel ; e-mail de réinitialisation reçu | manuel | à exécuter |
 
 ## 4. Non-régression (Sprints 1 et 2)
 

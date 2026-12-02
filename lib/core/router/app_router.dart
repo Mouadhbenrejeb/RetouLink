@@ -15,7 +15,9 @@ import '../../features/auth/domain/app_user.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/profile_screen.dart';
 import '../../features/driver/presentation/driver_home_screen.dart';
+import '../../features/driver/presentation/driver_planning_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/planning/presentation/collection_detail_screen.dart';
 import '../../features/planning/presentation/planning_screen.dart';
@@ -23,6 +25,7 @@ import '../../features/planning/presentation/proposal_screen.dart';
 import '../../features/returns/presentation/new_return_screen.dart';
 import '../../features/returns/presentation/store_home_screen.dart';
 import '../../features/returns/presentation/store_request_detail_screen.dart';
+import '../../features/returns/presentation/store_tracking_screen.dart';
 import '../../features/review/presentation/review_detail_screen.dart';
 import '../../features/review/presentation/supplier_home_screen.dart';
 import '../providers.dart';
@@ -89,6 +92,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: 'nouvelle', builder: (_, _) => const NewReturnScreen()),
           GoRoute(path: 'notifications', builder: (_, _) => const NotificationsScreen()),
+          GoRoute(path: 'suivi', builder: (_, _) => const StoreTrackingScreen()),
+          GoRoute(path: 'profil', builder: (_, _) => const ProfileScreen()),
           GoRoute(
             path: 'demande/:id',
             builder: (_, state) =>
@@ -108,6 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const SupplierHomeScreen(),
         routes: [
           GoRoute(path: 'notifications', builder: (_, _) => const NotificationsScreen()),
+          GoRoute(path: 'profil', builder: (_, _) => const ProfileScreen()),
           GoRoute(
             path: 'demande/:id',
             builder: (_, state) =>
@@ -133,9 +139,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: UserRole.driver.homePath,
-        builder: (_, _) => const DriverHomeScreen(),
+        builder: (_, state) => DriverHomeScreen(
+            initialCollectionId: state.uri.queryParameters['collection']),
         routes: [
           GoRoute(path: 'notifications', builder: (_, _) => const NotificationsScreen()),
+          GoRoute(path: 'planning', builder: (_, _) => const DriverPlanningScreen()),
+          GoRoute(path: 'profil', builder: (_, _) => const ProfileScreen()),
         ],
       ),
       GoRoute(
