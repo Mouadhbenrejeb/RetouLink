@@ -2,7 +2,7 @@
 
 Application mobile de gestion des retours fournisseur — Projet Personnel, Master 2 Ingénierie de Développement Mobile, ISG Gabès (encadrante : Mme Nadia Ghaibi).
 
-Les magasins créent leurs demandes de retour, le fournisseur les valide, une IA (Gemini 3.8 Flash) propose la planification des collectes (date, chauffeur, véhicule, trajet sur carte CARTO) et le chauffeur met à jour l'avancement en temps réel.
+Les magasins créent leurs demandes de retour, le fournisseur les valide, une IA (Gemini 3.8 Flash) propose la planification des collectes (date, chauffeur, véhicule, itinéraire routier réel sur la carte) et le chauffeur met à jour l'avancement en temps réel.
 
 ## Équipe et rôles Scrum
 
@@ -40,7 +40,7 @@ Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de 
 | US08 | Détail et historique d'une demande côté magasin |
 | US12 | Demandes validées regroupées par zone |
 | US13 | Proposition de planification par IA (Gemini 3.8 Flash via Firebase AI Logic, ou Cloud Function) avec heuristique de secours |
-| US14 | Trajet de la collecte sur une carte CARTO |
+| US14 | Trajet de la collecte sur la carte : itinéraire routier réel (OSRM), distance et durée par la route |
 | US15 | Accepter, modifier ou refuser la proposition → collecte, demandes « Planifiée » |
 | US20 | Modifier le rôle ou désactiver un compte |
 | US21 | Véhicules, chauffeurs, magasins (zone, GPS) et dépôt |
@@ -50,7 +50,7 @@ Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de 
 | Story | Fonctionnalité |
 |---|---|
 | US11 | Filtres combinables du fournisseur : statut + magasin, nombre de résultats (« N demandes ») |
-| US16 | Espace Chauffeur « Ma tournée » : collectes attribuées (aujourd'hui d'abord), arrêts dans l'ordre avec heure prévue, adresse et colis, trajet sur la carte CARTO |
+| US16 | Espace Chauffeur « Ma tournée » : collectes attribuées (aujourd'hui d'abord), arrêts dans l'ordre avec heure prévue, adresse et colis, itinéraire routier sur la carte |
 | US17 | « Je suis arrivé » → « Collecté » ou « Problème » (commentaire obligatoire) ; collecte « En cours » puis « Terminée » ; demande « Collectée » avec historique ; suivi en temps réel par le magasin et la logistique |
 | US18 | Centre de notifications (cloche, non lues, marquer comme lu) + Cloud Function de push FCM |
 | T17 | Recette : [`docs/07-recette.md`](docs/07-recette.md) |
@@ -141,6 +141,8 @@ Statuts : `pending` (En attente), `approved` (Validée), `rejected` (Refusée), 
 
 CARTO exige désormais une clé d'API pour ses fonds de carte (sans clé, chaque tuile affiche « API KEY REQUIRED »). L'application utilise donc par défaut les tuiles **OpenStreetMap** (sans clé, mention « © OpenStreetMap contributors »). Avec un compte CARTO : `flutter build apk --dart-define=CARTO_API_KEY=<clé>` réactive le fond CARTO « Voyager ».
 
+**Itinéraire routier (v1.4.0).** Le trajet n'est plus tracé à vol d'oiseau : la carte demande à **OSRM** (Open Source Routing Machine, routes d'OpenStreetMap, gratuit et sans clé) l'itinéraire réel dépôt → arrêts → dépôt et dessine la route que le chauffeur emprunte. Un encart indique « Par la route · 41,2 km · 1 h 03 ». Sans réseau ou si le service ne répond pas en 10 s, la carte revient au tracé à vol d'oiseau en pointillés (« À vol d'oiseau (sans réseau) »). Le serveur public `router.project-osrm.org` convient à la démonstration ; une instance OSRM auto-hébergée se configure avec `--dart-define=OSRM_URL=https://…`. Code : `lib/features/planning/domain/road_route.dart`, `lib/features/planning/data/osrm_routing.dart`, tests `test/domain/road_route_test.dart`.
+
 ## Notifications (US18)
 
 - **Centre de notifications dans l'application** (cloche avec le nombre de non lues dans les espaces Magasin, Fournisseur et Chauffeur) : fonctionne sur le **plan gratuit Spark** et en mode démo. Les notifications sont des documents `notifications/{id}` `{ userId, title, body, requestId?, collectionId?, createdAt, read, createdBy }`, écrits par l'application au moment de chaque changement de statut (décision du fournisseur → magasin ; collecte acceptée → chauffeur et magasins ; arrêt collecté ou en problème, fin de tournée → magasin et logistique). Les règles Firestore ne laissent lire et marquer comme lues que ses propres notifications.
@@ -166,7 +168,7 @@ lib/
     returns/   demandes de retour (ReturnRequest, ReturnDraft)
     review/    décision du fournisseur (ReviewDecision, ReviewService)
     admin/     comptes et magasins (NewUserInput, Store)
-    planning/  zones, planification IA / heuristique, collectes, carte CARTO
+    planning/  zones, planification IA / heuristique, collectes, carte et itinéraire routier (OSRM)
     driver/    tournée du chauffeur et mise à jour des arrêts (tour.dart)
     notifications/ centre de notifications (AppNotification)
 test/

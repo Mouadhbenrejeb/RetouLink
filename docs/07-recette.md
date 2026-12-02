@@ -19,7 +19,7 @@ Responsable : Nacim Rached (UX & tests). Branche : `feature/T17-recette`.
 | `flutter analyze` (02/12/2026, `feature/suivi-profil-planning`) | No issues found! |
 | `flutter test` (02/12/2026, `feature/suivi-profil-planning`) | All tests passed! (154 tests) |
 | `flutter analyze` (02/12/2026, `feature/US22-tableau-de-bord`) | No issues found! |
-| `flutter test` (02/12/2026, `feature/US22-tableau-de-bord`) | All tests passed! (174 tests) |
+| `flutter test` (02/12/2026, `feature/itineraire-routier`, v1.4.0) | All tests passed! (182 tests) |
 
 ## 3. Cas de test du Sprint 3
 
@@ -40,12 +40,14 @@ Responsable : Nacim Rached (UX & tests). Branche : `feature/T17-recette`.
 |---|---|---|---|---|
 | R-US16-01 | Chauffeur `chauffeur@` → « Ma tournée » | Collecte du jour en tête (« Aujourd'hui »), 4 arrêts dans l'ordre avec 08:30, 09:05, 09:45, 10:25 | auto (`sprint3_flow_test`) | Réussi |
 | R-US16-02 | Détail d'un arrêt | Nom et adresse du magasin, référence, nombre de colis | auto (`sprint3_flow_test`) | Réussi |
-| R-US16-03 | Carte CARTO | Dépôt + arrêts numérotés 1 à 4, tracé dépôt → arrêts → dépôt | auto (`sprint3_flow_test`) | Réussi |
+| R-US16-03 | Carte | Dépôt + arrêts numérotés 1 à 4, tracé dépôt → arrêts → dépôt | auto (`sprint3_flow_test`) | Réussi |
+| R-US16-09 | Itinéraire routier (v1.4.0) | Le tracé suit les routes (OSRM) ; encart « Par la route · km · min » ; carte recadrée sur tout l'itinéraire | auto (`road_route_test`) + manuel (web démo, 02/12/2026 : 41,2 km · 1 h 03) | Réussi |
+| R-US16-10 | Itinéraire sans réseau | Tracé à vol d'oiseau en pointillés, encart « À vol d'oiseau (sans réseau) », aucune erreur | auto (`road_route_test`) | Réussi |
 | R-US16-04 | Chauffeur sans collecte (`chauffeur2@`) | État vide « Aucune collecte attribuée » | auto (`sprint3_flow_test`) | Réussi |
 | R-US16-05 | Tri : aujourd'hui, puis à venir, puis en retard ; collectes d'un autre chauffeur, annulées exclues | Ordre attendu | auto (`sprint3_rules_test`) | Réussi |
 | R-US16-06 | Le chauffeur ne reçoit que ses collectes | Flux filtré sur `driverId` | auto (`sprint3_repositories_test`) | Réussi |
 | R-US16-07 | Mode Firebase : collecte acceptée par la logistique pour un chauffeur réel | Visible dans « Ma tournée » du chauffeur, invisible pour un autre chauffeur | manuel | à exécuter |
-| R-US16-08 | Tuiles de la carte sur l'APK (réseau mobile) | Fond CARTO affiché sans filigrane | manuel | à exécuter |
+| R-US16-08 | Tuiles de la carte sur l'APK (réseau mobile) | Fond OpenStreetMap affiché, itinéraire routier tracé | manuel | à exécuter |
 
 ### US17 — Mettre à jour le statut d'une collecte
 
@@ -142,4 +144,5 @@ Tous les tests automatisés des Sprints 1 et 2 passent après les modifications 
 | A-02 | Message push : lien web relatif (`/`) refusé par FCM (lien HTTPS exigé) et canal Android inexistant | Majeure (push non délivré) | Options retirées du message ; test ajouté | Corrigée avant déploiement (`feature/T17-recette`) |
 | A-03 | Une collecte terminée disparaissait de l'onglet Collectes du fournisseur | Mineure | Les collectes du jour terminées restent listées avec leur badge | Corrigée (`feature/US17-statut-collecte`) |
 | A-04 | Tuiles CARTO : « API KEY REQUIRED » sur toutes les plateformes (CARTO exige désormais une clé d'API pour ses fonds de carte) | Bloquante (carte vide) | Fond OpenStreetMap par défaut ; CARTO réactivable avec `--dart-define=CARTO_API_KEY=…` (test `map_tiles_test.dart`) | Résolue (v1.1.1) |
+| A-06 | Le trajet était tracé à vol d'oiseau (lignes droites entre les arrêts), peu réaliste pour le chauffeur | Mineure | Itinéraire routier réel via OSRM, repli à vol d'oiseau hors ligne ; libellé « Estimation du plan … arrêts compris » sous la carte | Corrigée (v1.4.0, `feature/itineraire-routier`) |
 | A-05 | L'application n'enregistre pas encore de jeton FCM (`firebase_messaging` non intégré) : la Cloud Function n'a aucun appareil à notifier | Limite connue | Centre de notifications in-app opérationnel ; intégration du jeton à planifier | Ouverte |

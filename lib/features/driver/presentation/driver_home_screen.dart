@@ -116,9 +116,10 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                   stops: [for (final s in current.stops) s.toPlanningStop()]),
               const SizedBox(height: 6),
               Text(
-                  'Dépôt → ${plural(current.stops.length, 'magasin')} → dépôt · '
-                  '${formatDistance(current.distanceKm)} · '
-                  '${formatDuration(current.durationMin)}',
+                  // Estimation retenue à la planification (arrêts de 15 min
+                  // compris) ; l'encart de la carte donne le trajet routier réel.
+                  'Estimation du plan : ${formatDistance(current.distanceKm)} · '
+                  '${formatDuration(current.durationMin)} arrêts compris',
                   style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
               const SizedBox(height: 20),
               const Text('Arrêts',
