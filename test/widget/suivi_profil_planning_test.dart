@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:retoulink/core/app_info.dart';
 import 'package:retoulink/core/demo/demo_database.dart';
 import 'package:retoulink/features/planning/domain/collection.dart';
 import 'package:retoulink/features/returns/domain/return_request.dart';
@@ -120,7 +121,7 @@ void main() {
       expect(_text(tester, 'profile_email'), 'magasin@retoulink.tn');
       expect(_inside('profile_role', find.text('Magasin')), findsOneWidget);
       expect(_inside('profile_store', find.text('Magasin Gabès Centre')), findsOneWidget);
-      expect(_inside('profile_version', find.textContaining('1.1.2')), findsOneWidget);
+      expect(_inside('profile_version', find.textContaining(appVersion)), findsOneWidget);
 
       expect(find.byKey(const Key('profile_reset_done')), findsNothing);
       await _tap(tester, 'profile_reset');
