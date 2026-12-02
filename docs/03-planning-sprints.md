@@ -176,16 +176,16 @@ Vélocité du Sprint 1 (39 points) comparable à la charge du Sprint 2 (36 point
 
 Le Sprint 2 est clôturé dans Jira (9 stories terminées, 36 points) ; T11 (3 points) passe au Sprint 3.
 
-## 8. Revue du Sprint 3 (10/12/2026)
+## 8. Revue du Sprint 3 (clôturé le 02/12/2026)
 
 **Objectif** : le chauffeur suit sa tournée et met à jour chaque arrêt, le magasin et la logistique suivent l'avancement en temps réel et sont notifiés ; l'application est recettée, packagée (version 1.0.0) et la soutenance est préparée.
 
 | Indicateur | Valeur |
 |---|---|
 | Points engagés | 23 (20 + T11 reporté du Sprint 2) |
-| Points terminés (DoD) | à compléter en revue |
-| Vélocité | à compléter en revue |
-| Stories reportées | à compléter en revue (limite connue : enregistrement des jetons FCM dans l'application, voir US18) |
+| Points terminés (DoD) | 20 (US11, US16, US17, US18, T17, T18, T19) |
+| Vélocité | 20 points |
+| Stories reportées | T11 (3 pts) : prototype Figma réalisé, tests utilisateurs non menés — remis au backlog. Limite connue : enregistrement des jetons FCM dans l'application (US18) |
 
 Recette : [`07-recette.md`](07-recette.md) ; installation : [`08-installation.md`](08-installation.md) ; soutenance : [`09-soutenance.md`](09-soutenance.md).
 
