@@ -1,4 +1,4 @@
-# Scénario complet de l'application — RetouLink v1.3.0
+# Scénario complet de l'application — RetouLink v1.4.0
 
 Ce scénario parcourt **toutes les fonctionnalités**, rôle par rôle, dans l'ordre de vie d'une demande de retour : création par le magasin → examen par le fournisseur → planification par l'IA → collecte par le chauffeur → suivi et statistiques. Durée complète : environ 25 minutes (version courte de 10 minutes pour la soutenance : [`09-soutenance.md`](09-soutenance.md)).
 
@@ -6,7 +6,7 @@ Ce scénario parcourt **toutes les fonctionnalités**, rôle par rôle, dans l'o
 
 | Élément | Version Firebase (données réelles) | Version démo (sans réseau) |
 |---|---|---|
-| APK | `RetouLink-v1.3.0-firebase.apk` | `RetouLink-v1.3.0-demo.apk` |
+| APK | `RetouLink-v1.4.0-firebase.apk` | `RetouLink-v1.4.0-demo.apk` |
 | Comptes | `rejebmouadhh@gmail.com` (admin), `gabes@`, `medenine@`, `fournisseur@`, `chauffeur@retoulink.tn` | `magasin@`, `medenine@`, `fournisseur@`, `chauffeur@`, `chauffeur2@`, `chauffeur3@`, `admin@retoulink.tn` |
 | Mots de passe | choisis par l'équipe (console Firebase, `tools/create_test_accounts.py`) | `demo123` pour tous |
 | Données de planification | une fois : `python tools/seed_planning_data.py` (GPS et zones des magasins, 4 véhicules) | déjà présentes |
@@ -58,7 +58,7 @@ Compte : **fournisseur@retoulink.tn**.
 | 3.6 | **Valider** une autre demande | Statut « Validée » ; historique et notification | US10 |
 | 3.7 | Onglet **Collectes** | « Collectes planifiées » puis les **demandes validées regroupées par zone** (Mareth – Médenine, Gabès Nord, Gabès Ville, El Hamma) avec le total de colis | US12 |
 | 3.8 | **Proposer une planification** sur « Mareth – Médenine » | Proposition : date, heure de départ, chauffeur, véhicule, **taux de remplissage**, distance, durée, ordre des arrêts, justification ; badge « Gemini » ou « Heuristique locale » | US13 |
-| 3.9 | Carte | Dépôt et arrêts numérotés sur fond OpenStreetMap, trajet tracé | US14 |
+| 3.9 | Carte | Dépôt et arrêts numérotés sur fond OpenStreetMap ; **itinéraire routier réel** (la route suivie par le chauffeur) avec l'encart « Par la route · km · min » | US14 |
 | 3.10 | **Modifier** → choisir la fourgonnette de 8 colis | Capacité dépassée : acceptation bloquée | US15 |
 | 3.11 | Choisir un véhicule suffisant → **Accepter** | Collecte créée ; demandes « Planifiée » ; notifications au chauffeur et aux magasins | US15, US18 |
 | 3.12 | Proposer puis **Refuser** sur une autre zone | Les demandes restent à planifier | US15 |
@@ -73,7 +73,7 @@ Compte : **chauffeur@retoulink.tn** (Karim B.).
 | # | Action | Résultat attendu | Story |
 |---|---|---|---|
 | 4.1 | Cloche 🔔 | « Nouvelle collecte attribuée » | US18 |
-| 4.2 | Onglet **Tournée** | Collecte du jour : zone, véhicule, nombre d'arrêts et de colis, heure de départ ; carte avec le trajet ; arrêts dans l'ordre avec heure prévue, adresse et colis | US16 |
+| 4.2 | Onglet **Tournée** | Collecte du jour : zone, véhicule, nombre d'arrêts et de colis, heure de départ ; carte avec l'itinéraire par la route (encart « Par la route · 41,2 km · 1 h 03 ») ; arrêts dans l'ordre avec heure prévue, adresse et colis | US16 |
 | 4.3 | Arrêt 1 : **Je suis arrivé** puis **Collecté** | Heure enregistrée ; « 1 / 4 arrêts terminés » ; la collecte passe « En cours » | US17 |
 | 4.4 | Arrêt 2 : **Problème** sans commentaire | Refusé : commentaire obligatoire | US17 |
 | 4.5 | Problème avec « Magasin fermé » | Arrêt marqué « Problème » ; notification au magasin et au fournisseur | US17, US18 |
@@ -108,7 +108,7 @@ Compte : **rejebmouadhh@gmail.com** (Firebase) ou **admin@retoulink.tn** (démo)
 
 ```bash
 flutter analyze          # No issues found
-flutter test             # 174 tests passent
+flutter test             # 182 tests passent
 cd functions && node --test   # Cloud Functions
 ```
 

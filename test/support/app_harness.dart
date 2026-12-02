@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retoulink/features/planning/domain/road_route.dart';
 import 'package:retoulink/app.dart';
 import 'package:retoulink/core/demo/demo_database.dart';
 import 'package:retoulink/core/providers.dart';
@@ -24,6 +25,7 @@ Future<DemoDatabase> pumpDemoApp(WidgetTester tester, {DemoDatabase? db}) async 
 List<Override> testOverrides(DemoDatabase db) => [
       ...demoOverrides(db),
       mapTilesEnabledProvider.overrideWithValue(false),
+      routingServiceProvider.overrideWithValue(const StraightLineRouting()),
     ];
 
 String? pageTitle(WidgetTester tester) =>
