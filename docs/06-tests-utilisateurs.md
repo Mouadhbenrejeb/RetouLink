@@ -2,6 +2,12 @@
 
 Responsable : Nacim Rached — tâche T11. Support testé : prototype interactif Figma (puis l'application au Sprint 1).
 
+## Kit prêt à l'emploi
+
+- **Fiche testeur à imprimer** (une par testeur) : [`tests-utilisateurs/RetouLink-fiche-testeur.pdf`](tests-utilisateurs/RetouLink-fiche-testeur.pdf) — accord de prise de notes, scénarios avec cases réussite / temps / erreurs / aide, questionnaire SUS et entretien.
+- **Classeur de résultats** : [`tests-utilisateurs/RetouLink-tests-utilisateurs.xlsx`](tests-utilisateurs/RetouLink-tests-utilisateurs.xlsx) — feuilles Testeurs, Tâches, SUS, Problèmes ; la feuille **Synthèse** calcule automatiquement le taux de réussite sans aide, le temps moyen, le nombre d'erreurs et le **score SUS moyen** (vérifié dans Excel : réponses 5-1-5-1-… → 100, toutes à 3 → 50).
+- Support : APK démo v1.3.0 (comptes `…@retoulink.tn`, mot de passe `demo123`) ou prototype Figma. Deux tâches couvrent les écrans ajoutés à la fin : T-M4 (*Suivi*) et T-F3 (*Statistiques*).
+
 ## 1. Objectifs
 
 - Vérifier qu'un utilisateur de chaque rôle réalise ses tâches principales **sans aide**.
@@ -36,8 +42,10 @@ Rôles dans l'équipe pendant un test : 1 animateur, 1 observateur qui chronomè
 | T-M1 | Magasin | « Connectez-vous et trouvez le statut de votre dernière demande. » | Statut lu correctement |
 | T-M2 | Magasin | « Vous devez renvoyer 12 yaourts à date courte et 6 bouteilles de lait endommagées (3 colis). Créez la demande. » | Demande envoyée avec les bons produits, quantités et motifs |
 | T-M3 | Magasin | « Une de vos demandes doit être corrigée. Trouvez ce que le fournisseur demande. » | Remarque du fournisseur trouvée |
+| T-M4 | Magasin | « Dans Suivi, à quelle étape en est votre demande planifiée et quand sera-t-elle collectée ? » | Étape et date lues |
 | T-F1 | Fournisseur | « Examinez la demande RET-0148 et demandez au magasin de préciser le numéro de lot. » | Correction envoyée avec une remarque |
-| T-F2 | Fournisseur | « Vérifiez la proposition de collecte de la zone Sud et acceptez-la si le camion n'est pas surchargé. » | Remplissage lu, proposition acceptée |
+| T-F2 | Fournisseur | « Vérifiez la proposition de collecte de la zone Mareth – Médenine et acceptez-la si le véhicule n'est pas surchargé. » | Remplissage lu, proposition acceptée |
+| T-F3 | Fournisseur | « Dans Statistiques, quel est le motif de retour le plus fréquent ce mois-ci ? » | Bon motif cité |
 | T-C1 | Chauffeur | « Quel est votre prochain arrêt et à quelle heure ? » | Bonne réponse |
 | T-C2 | Chauffeur | « Vous venez de récupérer la marchandise : indiquez-le. » | Arrêt marqué « Collecté » |
 | T-A1 | Admin | « Créez un compte chauffeur pour un nouvel employé. » | Compte créé avec le rôle Chauffeur |

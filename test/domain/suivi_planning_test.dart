@@ -67,7 +67,8 @@ void main() {
   test('onglets : un par rôle, chacun avec sa route, autorisée par la garde', () {
     for (final role in UserRole.values) {
       final items = navItemsFor(role);
-      expect(items, hasLength(3), reason: role.name);
+      // Le fournisseur a un 4e onglet « Statistiques » (US22).
+      expect(items, hasLength(role == UserRole.supplier ? 4 : 3), reason: role.name);
       for (final item in items) {
         expect(item.path.startsWith(role.homePath), isTrue, reason: item.path);
       }

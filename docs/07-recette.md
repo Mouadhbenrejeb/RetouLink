@@ -18,6 +18,8 @@ Responsable : Nacim Rached (UX & tests). Branche : `feature/T17-recette`.
 | `flutter build web --dart-define=DEMO=true` | Build réussi (`build/web`) |
 | `flutter analyze` (02/12/2026, `feature/suivi-profil-planning`) | No issues found! |
 | `flutter test` (02/12/2026, `feature/suivi-profil-planning`) | All tests passed! (154 tests) |
+| `flutter analyze` (02/12/2026, `feature/US22-tableau-de-bord`) | No issues found! |
+| `flutter test` (02/12/2026, `feature/US22-tableau-de-bord`) | All tests passed! (174 tests) |
 
 ## 3. Cas de test du Sprint 3
 
@@ -101,6 +103,27 @@ Branche `feature/suivi-profil-planning` : les onglets qui affichaient « Disponi
 | R-FIN-11 | Planning : collectes terminées depuis plus de 7 jours, chauffeur sans collecte | Exclues ; état vide « Aucune collecte planifiée » | auto (`suivi_planning_test`, `suivi_profil_planning_test`) | Réussi |
 | R-FIN-12 | Tous les onglets de chaque rôle (magasin, fournisseur, chauffeur, admin) | Chaque onglet ouvre son écran, aucun message « prochain sprint » ; routes autorisées par la garde de rôle | auto (`suivi_profil_planning_test`, `suivi_planning_test`) | Réussi |
 | R-FIN-13 | Mode Firebase : suivi du magasin et réinitialisation du mot de passe depuis le profil | Mise à jour en temps réel ; e-mail de réinitialisation reçu | manuel | à exécuter |
+
+### Sprint 4 — US22 Tableau de bord statistique des retours (Could)
+
+Branche `feature/US22-tableau-de-bord`. Tests : `test/domain/return_stats_test.dart` (calculs, dates fixes) et `test/widget/statistiques_test.dart` (écran, mode démo). Exécution automatique du 02/12/2026 : 20 tests, tous réussis. Base de démo : 18 demandes sur 30 jours, 23 sur 90 jours, 26 au total.
+
+| ID | Scénario | Résultat attendu | Type | Statut |
+|---|---|---|---|---|
+| R-US22-01 | Fournisseur → onglet « Statistiques » | Titre « Statistiques », indicateurs (demandes reçues, colis retournés, taux de validation, délai moyen de décision) et sections « Demandes par statut », « Motifs de retour », « Retours par magasin », « Collectes » | auto (`statistiques_test`) | Réussi |
+| R-US22-02 | Puces « 30 jours » (par défaut), « 90 jours », « Tout » | Le nombre de demandes reçues suit la période ; « Tout » > « 30 jours » sur la base de démo | auto (`statistiques_test`, `return_stats_test`) | Réussi |
+| R-US22-03 | Filtre de période sur la date de création (bornes 30 / 31 / 90 jours) | Demande créée il y a 30 jours incluse, 31 jours exclue de « 30 jours » | auto (`return_stats_test`) | Réussi |
+| R-US22-04 | Taux de validation | (validées + planifiées + collectées) / demandes examinées ; « — » si aucune n'est examinée | auto (`return_stats_test`) | Réussi |
+| R-US22-05 | Délai moyen de décision | De « En attente » à la première décision de l'historique, affiché en min, h ou j | auto (`return_stats_test`) | Réussi |
+| R-US22-06 | Motifs de retour | Unités par motif (Date courte, Produit endommagé, Erreur de livraison, Invendu) et pourcentages | auto (`return_stats_test`) | Réussi |
+| R-US22-07 | Retours par magasin | Classement par nombre de demandes puis de colis, 5 premiers magasins | auto (`return_stats_test`) | Réussi |
+| R-US22-08 | Collectes | Nombre (hors annulées), remplissage moyen colis / capacité (véhicule sans capacité exclu), colis collectés, arrêts en problème | auto (`return_stats_test`) | Réussi |
+| R-US22-09 | Nouvelle demande pendant que l'écran est ouvert | Indicateurs mis à jour sans recharger | auto (`statistiques_test`) | Réussi |
+| R-US22-10 | Aucune donnée sur la période | État vide « Aucune donnée sur la période », pas de section | auto (`statistiques_test`, `return_stats_test`) | Réussi |
+| R-US22-11 | Téléphone 360 × 780 dp | 4 onglets visibles, libellés dans leur onglet, onglets et puces ≥ 48 dp, pas de débordement | auto (`statistiques_test`) | Réussi |
+| R-US22-12 | Magasin, chauffeur, administrateur | Pas d'onglet « Statistiques » ; `/fournisseur/statistiques` redirige vers l'espace du rôle | auto (`statistiques_test`) | Réussi |
+| R-US22-13 | Mode Firebase : tableau de bord sur les vraies demandes et collectes | Mêmes calculs qu'en démo, mise à jour en temps réel | manuel | à exécuter |
+| R-US22-14 | Lecteur d'écran (TalkBack) sur « Statistiques » | Titres de section annoncés comme en-têtes, chaque barre lue « libellé : valeur » | manuel | à exécuter |
 
 ## 4. Non-régression (Sprints 1 et 2)
 

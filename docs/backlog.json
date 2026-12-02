@@ -109,6 +109,13 @@
       "goal": "Suivi des collectes par le chauffeur, notifications, recette, optimisation et livraison.",
       "velocity": 20,
       "closed": "2026-12-02"
+    },
+    {
+      "id": "S4",
+      "name": "Sprint 4 – Finalisation",
+      "start": "2026-12-02",
+      "end": "2026-12-10",
+      "goal": "Tableau de bord statistique (US22) et tests utilisateurs (T11)."
     }
   ],
   "items": [
@@ -226,14 +233,14 @@
       "id": "T11",
       "type": "Tâche",
       "epic": "E0",
-      "sprint": null,
+      "sprint": "S4",
       "carriedOverFrom": "S0",
       "assignee": "NR",
       "moscow": "Should",
       "points": 3,
       "done": false,
       "title": "Prototype interactif Figma et tests utilisateurs (5 testeurs)",
-      "note": "Prototype Figma réalisé ; tests utilisateurs à mener (remis au backlog à la clôture du Sprint 3)."
+      "note": "Prototype Figma réalisé ; tests utilisateurs à mener (remis au backlog à la clôture du Sprint 3, planifiés au Sprint 4)."
     },
     {
       "id": "US01",
@@ -674,14 +681,21 @@
       "id": "US22",
       "type": "Story",
       "epic": "E6",
-      "sprint": null,
+      "sprint": "S4",
       "assignee": null,
-      "moscow": "Won't",
+      "moscow": "Could",
+      "moscowHistory": "Won't → Could (re-priorisée par le Product Owner pour le Sprint 4)",
       "points": 5,
+      "done": true,
       "title": "Tableau de bord statistique des retours",
       "story": "En tant que fournisseur, je veux un tableau de bord (volumes, motifs, taux de remplissage) afin d'analyser les retours.",
       "criteria": [
-        "Hors périmètre de cette version"
+        "Onglet « Statistiques » réservé au fournisseur (garde de rôle)",
+        "Période au choix : 30 jours, 90 jours ou tout l'historique",
+        "Indicateurs : demandes reçues, colis retournés, taux de validation, délai moyen de décision",
+        "Répartition par statut, par motif (unités, %) et par magasin",
+        "Collectes : nombre, taux de remplissage moyen, colis collectés, arrêts en problème",
+        "Valeurs affichées en texte (pas seulement en couleur) ; état vide sans données"
       ]
     }
   ]

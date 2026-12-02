@@ -50,7 +50,7 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 | US17 | E5 | Mettre à jour le statut d'une collecte | Should | 3 | S3 | Jalila Zagrouba |
 | US18 | E5 | Notifications push des changements de statut | Could | 5 | S3 | Raouf Nafkha |
 | US11 | E3 | Filtrer les demandes par statut et magasin | Could | 2 | S3 | Nacim Rached |
-| US22 | E6 | Tableau de bord statistique des retours | Won't | 5 | — | — |
+| US22 | E6 | Tableau de bord statistique des retours | Could (re-priorisée, ex-Won't) | 5 | S4 | — |
 
 ## 4. Tâches techniques et de gestion
 
@@ -66,7 +66,7 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 | T08 | E0 | Diagrammes UML | Must | 3 | S0 | Shayma Othmeni |
 | T09 | E0 | Choix technologiques et architecture | Must | 2 | S0 | Raouf Nafkha |
 | T10 | E0 | Maquettes haute fidélité des écrans (7 écrans, 4 rôles) | Must | 5 | S0 | Jalila Zagrouba |
-| T11 | E0 | Prototype interactif Figma et tests utilisateurs | Should | 3 | S1 (reporté de S0) | Nacim Rached |
+| T11 | E0 | Prototype interactif Figma et tests utilisateurs | Should | 3 | S4 (reporté depuis S0) | Nacim Rached |
 | T12 | E0 | Initialiser le projet Flutter et l'architecture | Must | 2 | S1 | Mouadh Rejeb |
 | T13 | E1 | Configurer Firebase (Auth, Firestore) et les règles de sécurité | Must | 3 | S1 | Shayma Othmeni |
 | T14 | E0 | Définir le modèle de données Firestore et les données de démo | Must | 2 | S1 | Abdelkader Guesmi |
@@ -213,11 +213,17 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 - Le nombre de résultats est affiché.
 - *Réalisé* : puces de statut + liste déroulante des magasins, combinables, compteur « N demandes ».
 
-### Hors périmètre
+### Sprint 4 — Finalisation
 
-**US22 — Tableau de bord statistique des retours** (Won't, 5 pts)
+**US22 — Tableau de bord statistique des retours** (Could, 5 pts — re-priorisée de Won't à Could par le Product Owner)
 *En tant que fournisseur, je veux un tableau de bord (volumes, motifs, taux de remplissage) afin d'analyser les retours.*
-- Hors périmètre de cette version.
+- Onglet « Statistiques » réservé au fournisseur ; les autres rôles ne peuvent pas ouvrir l'écran.
+- Période au choix : 30 jours, 90 jours ou tout l'historique (date de création des demandes).
+- Indicateurs : demandes reçues, colis retournés, taux de validation, délai moyen de décision.
+- Répartition des demandes par statut, des unités par motif (avec pourcentage) et des demandes par magasin.
+- Collectes : nombre, taux de remplissage moyen (colis / capacité du véhicule), colis collectés, arrêts en problème.
+- Valeurs affichées en texte (pas seulement en couleur) ; état vide quand la période ne contient aucune donnée.
+- *Réalisé* : écran `/fournisseur/statistiques`, calculé dans l'application à partir des demandes et des collectes en temps réel (identique en démo et avec Firebase), barres dessinées sans bibliothèque de graphiques.
 
 ## 6. Charge par sprint (story points)
 
@@ -227,9 +233,9 @@ Source unique : [`backlog.json`](backlog.json) (synchronisé avec Jira, espace *
 | Sprint 1 – Must Have | 28 | 14 | **42** |
 | Sprint 2 – Should Have & IA | 36 | — | **36** |
 | Sprint 3 – Chauffeur, stabilisation & packaging | 13 | 7 | **20** |
-| Hors périmètre (Won't) | 5 | — | 5 |
+| Sprint 4 – Finalisation | 5 | 3 | **8** |
 
-Vélocité mesurée (points des éléments terminés selon la Definition of Done) : **39 points** au Sprint 1 (T11 non terminé) et **36 points** au Sprint 2 (toutes les stories). La charge du Sprint 3 (20 points) reste en dessous de la vélocité observée. Les éléments **Could** sont les premiers retirés si la vélocité baisse.
+Vélocité mesurée (points des éléments terminés selon la Definition of Done) : **39 points** au Sprint 1 (T11 non terminé) et **36 points** au Sprint 2 (toutes les stories). La charge du Sprint 3 (20 points) reste en dessous de la vélocité observée. Au Sprint 4, le Product Owner re-priorise US22 de **Won't** à **Could** : le Sprint 4 (8 points avec T11) reste sous la vélocité observée. Les éléments **Could** sont les premiers retirés si la vélocité baisse.
 
 ## 7. Definition of Ready (DoR)
 
