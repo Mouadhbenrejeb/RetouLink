@@ -4,8 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/formatters.dart';
+import '../data/osrm_routing.dart';
+import '../domain/geo.dart';
 import '../domain/planning.dart';
 import '../domain/resources.dart';
+import '../domain/road_route.dart';
 
 /// Fond de carte CARTO « Voyager » (tuiles raster, sous-domaines a–d).
 /// Depuis 2026, CARTO exige une clé d'API pour ses fonds de carte : sans
@@ -36,6 +40,29 @@ final mapAttribution = mapTileSource().attribution;
 /// Désactivé dans les tests (pas d'accès réseau aux tuiles).
 final mapTilesEnabledProvider = Provider<bool>((ref) => true);
 
+/// Calcul d'itinéraire : routes réelles (OSRM), tracé à vol d'oiseau en
+/// secours. Remplacé par [StraightLineRouting] dans les tests (pas de réseau).
+final routingServiceProvider =
+    Provider<RoutingService>((ref) => FallbackRouting(OsrmRouting()));
+
+/// Itinéraire d'une suite de points, gardé en mémoire pendant la session
+/// pour ne pas recalculer à chaque affichage. Clé : « lat,lng;lat,lng;… ».
+final roadRouteProvider = FutureProvider.family<RoadRoute, String>((ref, key) {
+  final waypoints = [
+    for (final p in key.split(';'))
+      GeoPoint(double.parse(p.split(',')[0]), double.parse(p.split(',')[1])),
+  ];
+  return ref.watch(routingServiceProvider).route(waypoints);
+});
+
+/// Points de passage d'une tournée : dépôt → arrêts → dépôt.
+List<GeoPoint> tourWaypoints(Depot depot, List<PlanningStop> stops) {
+  final d = GeoPoint(depot.lat, depot.lng);
+  return [d, for (final s in stops) GeoPoint(s.lat, s.lng), if (stops.isNotEmpty) d];
+}
+
+String routeKey(List<GeoPoint> points) => points.map((p) => '${p.lat},${p.lng}').join(';');
+
 /// Trajet d'une collecte sur la carte (US14 ; CARTO ou OpenStreetMap) : dépôt, magasins
 /// numérotés dans l'ordre de passage et tracé dépôt → arrêts → dépôt.
 class RouteMap extends ConsumerWidget {
@@ -51,6 +78,12 @@ class RouteMap extends ConsumerWidget {
     final depotPoint = LatLng(depot.lat, depot.lng);
     final points = [for (final s in stops) LatLng(s.lat, s.lng)];
     final all = [depotPoint, ...points];
+    final waypoints = tourWaypoints(depot, stops);
+    final routeAsync = stops.isEmpty
+        ? null
+        : ref.watch(roadRouteProvider(routeKey(waypoints)));
+    final route = routeAsync?.value ?? straightLine(waypoints);
+    final loading = routeAsync != null && routeAsync.isLoading;
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: Container(
@@ -62,14 +95,21 @@ class RouteMap extends ConsumerWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         child: FlutterMap(
+          // Recadrage quand l'itinéraire routier arrive : la route peut sortir
+          // du rectangle formé par le dépôt et les arrêts.
+          key: ValueKey(route.isRoad),
           options: MapOptions(
             initialCenter: depotPoint,
             initialZoom: 11,
             initialCameraFit: all.length < 2
                 ? null
                 : CameraFit.coordinates(
-                    coordinates: all,
-                    padding: const EdgeInsets.fromLTRB(36, 36, 36, 44),
+                    coordinates: [
+                      ...all,
+                      for (final p in route.path) LatLng(p.lat, p.lng),
+                    ],
+                    // Haut : place pour l'encart « Par la route » ; bas : crédits.
+                    padding: const EdgeInsets.fromLTRB(36, 64, 36, 44),
                     maxZoom: 14,
                   ),
             interactionOptions: const InteractionOptions(
@@ -91,11 +131,15 @@ class RouteMap extends ConsumerWidget {
             PolylineLayer(
               polylines: [
                 Polyline(
-                  points: [depotPoint, ...points, if (points.isNotEmpty) depotPoint],
+                  points: [for (final p in route.path) LatLng(p.lat, p.lng)],
                   color: AppColors.primary,
-                  strokeWidth: 4,
+                  strokeWidth: route.isRoad ? 5 : 3,
                   borderColor: Colors.white,
                   borderStrokeWidth: 1.5,
+                  // Tracé à vol d'oiseau (chargement ou secours) : en pointillés.
+                  pattern: route.isRoad
+                      ? const StrokePattern.solid()
+                      : StrokePattern.dashed(segments: const [10, 8]),
                 ),
               ],
             ),
@@ -134,6 +178,14 @@ class RouteMap extends ConsumerWidget {
                   ),
               ],
             ),
+            if (stops.isNotEmpty)
+              Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 56, 8),
+                  child: _RouteChip(route: route, loading: loading),
+                ),
+              ),
             Align(
               alignment: Alignment.bottomRight,
               child: Padding(
@@ -152,6 +204,52 @@ class RouteMap extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Étiquette de l'itinéraire : routier (distance et durée par la route),
+/// en cours de calcul, ou à vol d'oiseau si le service ne répond pas.
+class _RouteChip extends StatelessWidget {
+  const _RouteChip({required this.route, required this.loading});
+  final RoadRoute route;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, text) = loading
+        ? (Icons.route_outlined, 'Calcul de l’itinéraire…')
+        : route.isRoad
+            ? (Icons.alt_route,
+                'Par la route · ${formatDistance(route.distanceKm)} · ${formatDuration(route.durationMin.round())}')
+            : (Icons.straighten, 'À vol d’oiseau (sans réseau)');
+    return Semantics(
+      label: text,
+      child: DecoratedBox(
+        key: Key(route.isRoad ? 'route_chip_road' : 'route_chip_straight'),
+        decoration: const BoxDecoration(
+          color: Color(0xEFFFFFFF),
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+          boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 3, offset: Offset(0, 1))],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: route.isRoad ? AppColors.primary : AppColors.ink3),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
+              ),
+            ],
+          ),
         ),
       ),
     );
