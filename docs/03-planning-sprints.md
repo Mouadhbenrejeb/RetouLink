@@ -18,6 +18,7 @@
 | Sprint 1 – Must Have | 29/10/2026 | 12/11/2026 | Un magasin crée une demande de retour, le fournisseur la valide/refuse/demande correction, l'admin crée les comptes ; accès par rôle. |
 | Sprint 2 – Should Have & IA | 12/11/2026 | 26/11/2026 | Regrouper les demandes validées et générer/vérifier la proposition IA (date, chauffeur, véhicule, trajet sur carte). |
 | Sprint 3 – Chauffeur, stabilisation & packaging | 26/11/2026 | 10/12/2026 | Suivi des collectes par le chauffeur, notifications, recette, optimisation et livraison. |
+| Sprint 4 – Finalisation | 02/12/2026 | 10/12/2026 | Tableau de bord statistique (US22) et tests utilisateurs (T11). |
 
 ## 2. Sprint backlogs
 
@@ -68,6 +69,17 @@ Ordre de réalisation : US04 → US08 → US07 → US20 → US21 (données de pl
 | T19 | Préparer la soutenance et la démonstration finale | 2 | Abdelkader Guesmi | `feature/T19-soutenance` |
 
 Ordre de réalisation : US11 → US16 → US17 (dépend de US16) → US18 (notifications sur les changements de statut de US10, US15 et US17) → T17 → T18 → T19. Documentation du sprint : `feature/docs-sprint3`.
+
+### Sprint 4 — Finalisation (8 points)
+
+**Objectif** : tableau de bord statistique des retours (US22) et tests utilisateurs (T11). Le Product Owner re-priorise US22 de **Won't** à **Could** à la clôture du Sprint 3, la vélocité observée (20 à 39 points) laissant de la marge avant la soutenance.
+
+| ID | Élément | Pts | Responsable | Branche | État |
+|---|---|---|---|---|---|
+| US22 | Tableau de bord statistique des retours | 5 | — | `feature/US22-tableau-de-bord` | Terminé |
+| T11 | Prototype interactif Figma et tests utilisateurs (5 testeurs) | 3 | Nacim Rached | — | À faire |
+
+Contenu livré (US22) : 4e onglet « Statistiques » de l'espace fournisseur (`/fournisseur/statistiques`), période 30 jours / 90 jours / tout l'historique, indicateurs (demandes reçues, colis retournés, taux de validation, délai moyen de décision), demandes par statut, motifs de retour, retours par magasin et collectes (taux de remplissage moyen, colis collectés, arrêts en problème). Calcul dans l'application à partir des flux temps réel, identique en démo et avec Firebase ; version 1.3.0+8. Recette : [`07-recette.md`](07-recette.md).
 
 ## 3. Cérémonies Scrum
 

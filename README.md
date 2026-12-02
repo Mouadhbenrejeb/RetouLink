@@ -64,6 +64,7 @@ Gestion agile : Jira (espace **RetouLink DevTeam**, projet `SCRUM`). Backlog de 
 | Magasin › Suivi (`/magasin/suivi`) | Demandes en cours avec étapes « Créée → Examinée → Planifiée → Collectée », dernier changement, date de collecte ; demandes collectées depuis 14 jours |
 | Profil (`/magasin/profil`, `/fournisseur/profil`, `/chauffeur/profil`) | Nom, initiales, e-mail, rôle, magasin, version, « Changer mon mot de passe » (lien de réinitialisation), déconnexion |
 | Chauffeur › Planning (`/chauffeur/planning`) | Collectes à venir jour par jour puis terminées des 7 derniers jours ; une ligne ouvre « Ma tournée » sur cette collecte |
+| Fournisseur › Statistiques (`/fournisseur/statistiques`, US22, Sprint 4) | Tableau de bord sur 30 jours, 90 jours ou tout l'historique : demandes reçues, colis retournés, taux de validation, délai moyen de décision, demandes par statut, motifs, magasins, collectes (remplissage moyen, colis collectés, problèmes) |
 
 ## Télécharger l'APK (Android)
 
