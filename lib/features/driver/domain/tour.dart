@@ -139,3 +139,28 @@ StopUpdate decideStopUpdate(
         : null,
   );
 }
+
+/// Planning du chauffeur : collectes à venir (planifiées ou en cours, dans
+/// l'ordre chronologique ; une collecte en retard non terminée reste à
+/// faire), puis celles terminées ou annulées des 7 derniers jours, la plus
+/// récente d'abord.
+({List<Collection> upcoming, List<Collection> recent}) driverPlanning(
+    Iterable<Collection> collections, String driverId,
+    {required DateTime now, int recentDays = 7}) {
+  final limit = DateTime(now.year, now.month, now.day - recentDays);
+  final mine = collections.where((c) => c.driverId == driverId);
+  final upcoming = mine
+      .where((c) =>
+          c.status == CollectionStatus.accepted ||
+          c.status == CollectionStatus.inProgress)
+      .toList()
+    ..sort((a, b) => a.date.compareTo(b.date));
+  final recent = mine
+      .where((c) =>
+          (c.status == CollectionStatus.done ||
+              c.status == CollectionStatus.cancelled) &&
+          !c.date.isBefore(limit))
+      .toList()
+    ..sort((a, b) => b.date.compareTo(a.date));
+  return (upcoming: upcoming, recent: recent);
+}

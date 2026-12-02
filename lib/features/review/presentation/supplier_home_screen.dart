@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../auth/domain/app_user.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../returns/domain/return_request.dart';
 import '../domain/request_filter.dart';
@@ -15,23 +16,8 @@ class SupplierBottomNav extends StatelessWidget {
   final int selectedIndex;
 
   @override
-  Widget build(BuildContext context) => AppBottomNav(
-        selectedIndex: selectedIndex,
-        items: const [
-          NavItem(
-              icon: Icons.inbox_outlined,
-              selectedIcon: Icons.inbox,
-              label: 'Demandes',
-              path: '/fournisseur'),
-          NavItem(
-              icon: Icons.route_outlined,
-              selectedIcon: Icons.route,
-              label: 'Collectes',
-              path: '/fournisseur/collectes'),
-          NavItem(
-              icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profil'),
-        ],
-      );
+  Widget build(BuildContext context) =>
+      RoleBottomNav(role: UserRole.supplier, selectedIndex: selectedIndex);
 }
 
 /// Espace Fournisseur : demandes à examiner, en attente d'abord (US09),

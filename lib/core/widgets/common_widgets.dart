@@ -28,22 +28,6 @@ class LogoutButton extends ConsumerWidget {
       );
 }
 
-/// Bouton icône d'une fonction prévue dans un prochain sprint.
-class SoonIconButton extends StatelessWidget {
-  const SoonIconButton(
-      {super.key, required this.icon, required this.tooltip, required this.message});
-  final IconData icon;
-  final String tooltip;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-        tooltip: tooltip,
-        icon: Icon(icon),
-        onPressed: () => showMessage(context, message),
-      );
-}
-
 enum InfoBoxTone { info, neutral, danger }
 
 /// Encadré d'information (remarque fournisseur, commentaire, note…).
