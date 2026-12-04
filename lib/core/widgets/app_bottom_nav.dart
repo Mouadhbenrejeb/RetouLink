@@ -107,32 +107,43 @@ class RoleBottomNav extends StatelessWidget {
       AppBottomNav(items: navItemsFor(role), selectedIndex: selectedIndex);
 }
 
-/// Barre de navigation des espaces (Material 3, fond blanc, filet en haut).
+/// Barre de navigation des espaces : pilule noire flottante, onglet actif
+/// en citron.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.items, this.selectedIndex = 0});
   final List<NavItem> items;
   final int selectedIndex;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.divider)),
-        ),
-        child: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: (i) {
-            if (i != selectedIndex) context.go(items[i].path);
-          },
-          destinations: [
-            for (final item in items)
-              NavigationDestination(
-                key: Key('nav_${item.label}'),
-                icon: Icon(item.icon),
-                selectedIcon: Icon(item.selectedIcon),
-                label: item.label,
-                tooltip: item.label,
+  Widget build(BuildContext context) => ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(36),
+              child: NavigationBar(
+                backgroundColor: AppColors.night,
+                selectedIndex: selectedIndex,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                onDestinationSelected: (i) {
+                  if (i != selectedIndex) context.go(items[i].path);
+                },
+                destinations: [
+                  for (final item in items)
+                    NavigationDestination(
+                      key: Key('nav_${item.label}'),
+                      icon: Icon(item.icon),
+                      selectedIcon: Icon(item.selectedIcon),
+                      label: item.label,
+                      tooltip: item.label,
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       );
 }

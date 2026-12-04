@@ -39,6 +39,8 @@ class _SupplierHomeScreenState extends ConsumerState<SupplierHomeScreen> {
       appBar: const BigAppBar(
         overline: 'Responsable logistique',
         title: 'Demandes',
+        accent: 'à traiter.',
+        photo: 'assets/images/supplier.jpg',
         actions: [NotificationBell(), LogoutButton()],
       ),
       bottomNavigationBar: const SupplierBottomNav(selectedIndex: 0),
