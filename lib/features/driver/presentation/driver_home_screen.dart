@@ -41,13 +41,19 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
   /// Arrêt en cours d'enregistrement (bouton en chargement).
   int? _busyOrder;
 
-  Future<void> _act(Collection c, CollectionStop stop, StopAction action) async {
+  Future<void> _act(
+    Collection c,
+    CollectionStop stop,
+    StopAction action,
+  ) async {
     final driver = ref.read(authRepositoryProvider).currentUser;
     if (driver == null) return;
     String? comment;
     if (action == StopAction.problem) {
       comment = await showDialog<String>(
-          context: context, builder: (_) => _ProblemDialog(stop: stop));
+        context: context,
+        builder: (_) => _ProblemDialog(stop: stop),
+      );
       if (comment == null) return;
     }
     setState(() => _busyOrder = stop.order);
@@ -57,10 +63,11 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
           .updateStop(c.id, stop.order, action, driver, comment: comment);
       if (!mounted) return;
       showMessage(
-          context,
-          update.completed
-              ? 'Tournée terminée. Merci !'
-              : '${stop.storeName} : ${update.stop.status.label}.');
+        context,
+        update.completed
+            ? 'Tournée terminée. Merci !'
+            : '${stop.storeName} : ${update.stop.status.label}.',
+      );
     } on TourException catch (e) {
       if (mounted) showMessage(context, e.message);
     } catch (e) {
@@ -75,7 +82,8 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
     final user = ref.watch(currentUserProvider).value;
     final collections = ref.watch(driverCollectionsProvider);
     final stores = {
-      for (final s in ref.watch(storesProvider).value ?? const <Store>[]) s.id: s,
+      for (final s in ref.watch(storesProvider).value ?? const <Store>[])
+        s.id: s,
     };
     return Scaffold(
       appBar: BigAppBar(
@@ -83,8 +91,10 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
         title: 'Ma tournée',
         actions: const [NotificationBell(), LogoutButton()],
       ),
-      bottomNavigationBar:
-          const RoleBottomNav(role: UserRole.driver, selectedIndex: 0),
+      bottomNavigationBar: const RoleBottomNav(
+        role: UserRole.driver,
+        selectedIndex: 0,
+      ),
       body: AsyncBody(
         value: collections,
         data: (all) {
@@ -97,34 +107,44 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                   key: Key('driver_empty'),
                   icon: Icons.map_outlined,
                   title: 'Aucune collecte attribuée',
-                  message: 'Vos collectes apparaîtront ici dès que le responsable '
+                  message:
+                      'Vos collectes apparaîtront ici dès que le responsable '
                       'logistique aura validé une planification.',
                 ),
               ),
             );
           }
-          final current =
-              tour.firstWhere((c) => c.id == _selectedId, orElse: () => tour.first);
+          final current = tour.firstWhere(
+            (c) => c.id == _selectedId,
+            orElse: () => tour.first,
+          );
           final others = tour.where((c) => c.id != current.id).toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               _TourHeader(current, now: now),
               const SizedBox(height: 12),
               RouteMap(
-                  depot: current.depot,
-                  stops: [for (final s in current.stops) s.toPlanningStop()]),
+                depot: current.depot,
+                stops: [for (final s in current.stops) s.toPlanningStop()],
+              ),
               const SizedBox(height: 6),
               Text(
-                  // Estimation retenue à la planification (arrêts de 15 min
-                  // compris) ; l'encart de la carte donne le trajet routier réel.
-                  'Estimation du plan : ${formatDistance(current.distanceKm)} · '
-                  '${formatDuration(current.durationMin)} arrêts compris',
-                  style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
+                // Estimation retenue à la planification (arrêts de 15 min
+                // compris) ; l'encart de la carte donne le trajet routier réel.
+                'Estimation du plan : ${formatDistance(current.distanceKm)} · '
+                '${formatDuration(current.durationMin)} arrêts compris',
+                style: const TextStyle(fontSize: 12, color: AppColors.ink3),
+              ),
               const SizedBox(height: 20),
-              const Text('Arrêts',
-                  style: TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+              const Text(
+                'Arrêts',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
               const SizedBox(height: 10),
               for (final s in current.stops) ...[
                 StopCard(
@@ -138,13 +158,23 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
               ],
               if (others.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                const Text('Autres collectes',
-                    style: TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                const Text(
+                  'Autres collectes',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
                 const SizedBox(height: 10),
-                for (final c in others) ...[
-                  _OtherCollectionTile(c,
-                      onTap: () => setState(() => _selectedId = c.id)),
+                for (final (motionIndex, c) in others.indexed) ...[
+                  FadeSlideIn(
+                    index: motionIndex,
+                    child: _OtherCollectionTile(
+                      c,
+                      onTap: () => setState(() => _selectedId = c.id),
+                    ),
+                  ),
                   const SizedBox(height: 10),
                 ],
               ],
@@ -165,9 +195,21 @@ class _TourHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = progressOf(c);
     final today = isToday(c, now);
-    return Card(
+    // Carte héros de la tournée : dégradé de la marque, texte blanc.
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppGradients.brand,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.35),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -177,23 +219,35 @@ class _TourHeader extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(today ? "Aujourd'hui" : 'Prochaine collecte',
-                          key: const Key('tour_day'),
-                          style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary)),
+                      Text(
+                        today ? "Aujourd'hui" : 'Prochaine collecte',
+                        key: const Key('tour_day'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                          color: AppColors.accentContainer,
+                        ),
+                      ),
                       const SizedBox(height: 2),
-                      Text(formatLongDate(c.date),
-                          style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.ink)),
+                      Text(
+                        formatLongDate(c.date),
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
                       const SizedBox(height: 2),
-                      Text('${c.zone} · ${c.vehiclePlate}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
+                      Text(
+                        '${c.zone} · ${c.vehiclePlate}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xCCFFFFFF),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -203,18 +257,29 @@ class _TourHeader extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: StatTile(label: 'Arrêts', value: '${p.total}')),
-                const SizedBox(width: 8),
-                Expanded(child: StatTile(label: 'Colis', value: '${c.totalParcels}')),
+                Expanded(
+                  child: StatTile(label: 'Arrêts', value: '${p.total}', onDark: true),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: StatTile(
-                        label: 'Départ',
-                        value: c.stops.isEmpty ? '—' : c.stops.first.plannedTime)),
+                  child: StatTile(
+                    label: 'Colis',
+                    value: '${c.totalParcels}',
+                    onDark: true,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: StatTile(
+                    label: 'Départ',
+                    value: c.stops.isEmpty ? '—' : c.stops.first.plannedTime,
+                    onDark: true,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
-            TourProgress(done: p.done, total: p.total),
+            TourProgress(done: p.done, total: p.total, onDark: true),
           ],
         ),
       ),
@@ -228,17 +293,24 @@ class CollectionStatusPill extends StatelessWidget {
   final CollectionStatus status;
 
   @override
-  Widget build(BuildContext context) => Pill(
-      status.label,
-      switch (status) {
-        CollectionStatus.inProgress =>
-          (background: AppColors.infoContainer, foreground: AppColors.info),
-        CollectionStatus.done =>
-          (background: const Color(0xFFDCFCE7), foreground: AppColors.success),
-        CollectionStatus.cancelled =>
-          (background: AppColors.dangerContainer, foreground: AppColors.danger),
-        _ => (background: const Color(0xFFEDE9FE), foreground: const Color(0xFF6D28D9)),
-      });
+  Widget build(BuildContext context) => Pill(status.label, switch (status) {
+    CollectionStatus.inProgress => (
+      background: AppColors.infoContainer,
+      foreground: AppColors.info,
+    ),
+    CollectionStatus.done => (
+      background: const Color(0xFFDCFCE7),
+      foreground: AppColors.success,
+    ),
+    CollectionStatus.cancelled => (
+      background: AppColors.dangerContainer,
+      foreground: AppColors.danger,
+    ),
+    _ => (
+      background: const Color(0xFFEDE9FE),
+      foreground: const Color(0xFF6D28D9),
+    ),
+  });
 }
 
 /// Carte d'un arrêt : ordre, magasin, adresse, colis, heure prévue, état
@@ -260,96 +332,114 @@ class StopCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        key: Key('stop_${stop.order}'),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    key: Key('stop_${stop.order}'),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  StopNumber(stop),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(stop.storeName,
-                            style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.ink)),
-                        if (store != null && store!.address.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(store!.address,
-                              style: const TextStyle(fontSize: 13, color: AppColors.ink2)),
-                        ],
-                        const SizedBox(height: 2),
-                        Text('${stop.ref} · ${stop.parcels} colis',
-                            style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(stop.plannedTime,
-                          key: Key('stop_time_${stop.order}'),
-                          style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.ink)),
-                      const SizedBox(height: 6),
-                      StopBadge(stop.status, key: Key('stop_status_${stop.order}')),
-                    ],
-                  ),
-                ],
-              ),
-              if (stopTimeLine(stop) case final line?) ...[
-                const SizedBox(height: 8),
-                Text(line,
-                    key: Key('stop_done_${stop.order}'),
-                    style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
-              ],
-              if (stop.comment != null) ...[
-                const SizedBox(height: 10),
-                InfoBox('Problème : ${stop.comment}', tone: InfoBoxTone.danger),
-              ],
-              if (onAction != null && availableActions(stop.status).isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Row(
+              StopNumber(stop),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final (i, a) in availableActions(stop.status).indexed) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        flex: a == StopAction.problem ? 2 : 3,
-                        child: AppButton(
-                          key: Key('stop_${a.name}_${stop.order}'),
-                          label: a.label,
-                          icon: switch (a) {
-                            StopAction.arrive => Icons.place_outlined,
-                            StopAction.collect => Icons.inventory_2_outlined,
-                            StopAction.problem => Icons.report_problem_outlined,
-                          },
-                          variant: switch (a) {
-                            StopAction.arrive => AppButtonVariant.primary,
-                            StopAction.collect => AppButtonVariant.success,
-                            StopAction.problem => AppButtonVariant.danger,
-                          },
-                          loading: busy && a != StopAction.problem,
-                          onPressed: busy ? null : () => onAction!(a),
+                    Text(
+                      stop.storeName,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    if (store != null && store!.address.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        store!.address,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.ink2,
                         ),
                       ),
                     ],
+                    const SizedBox(height: 2),
+                    Text(
+                      '${stop.ref} · ${stop.parcels} colis',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.ink3,
+                      ),
+                    ),
                   ],
                 ),
-              ],
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    stop.plannedTime,
+                    key: Key('stop_time_${stop.order}'),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  StopBadge(stop.status, key: Key('stop_status_${stop.order}')),
+                ],
+              ),
             ],
           ),
-        ),
-      );
+          if (stopTimeLine(stop) case final line?) ...[
+            const SizedBox(height: 8),
+            Text(
+              line,
+              key: Key('stop_done_${stop.order}'),
+              style: const TextStyle(fontSize: 12, color: AppColors.ink3),
+            ),
+          ],
+          if (stop.comment != null) ...[
+            const SizedBox(height: 10),
+            InfoBox('Problème : ${stop.comment}', tone: InfoBoxTone.danger),
+          ],
+          if (onAction != null && availableActions(stop.status).isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final (i, a) in availableActions(stop.status).indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    flex: a == StopAction.problem ? 2 : 3,
+                    child: AppButton(
+                      key: Key('stop_${a.name}_${stop.order}'),
+                      label: a.label,
+                      icon: switch (a) {
+                        StopAction.arrive => Icons.place_outlined,
+                        StopAction.collect => Icons.inventory_2_outlined,
+                        StopAction.problem => Icons.report_problem_outlined,
+                      },
+                      variant: switch (a) {
+                        StopAction.arrive => AppButtonVariant.primary,
+                        StopAction.collect => AppButtonVariant.success,
+                        StopAction.problem => AppButtonVariant.danger,
+                      },
+                      loading: busy && a != StopAction.problem,
+                      onPressed: busy ? null : () => onAction!(a),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 /// Saisie du commentaire obligatoire d'un problème (US17).
@@ -374,7 +464,10 @@ class _ProblemDialogState extends State<_ProblemDialog> {
   void _submit() {
     final text = _comment.text.trim();
     if (text.isEmpty) {
-      setState(() => _error = 'Un commentaire est obligatoire pour signaler un problème.');
+      setState(
+        () => _error =
+            'Un commentaire est obligatoire pour signaler un problème.',
+      );
       return;
     }
     Navigator.of(context).pop(text);
@@ -382,30 +475,34 @@ class _ProblemDialogState extends State<_ProblemDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text('Problème · ${widget.stop.storeName}'),
-        content: LabeledField(
-          label: 'Commentaire (obligatoire)',
-          controller: _comment,
-          fieldKey: const Key('problem_comment'),
-          hint: 'Magasin fermé, colis non prêts…',
-          maxLines: 3,
-          error: _error == null
-              ? null
-              : Text(_error!,
-                  key: const Key('problem_error'),
-                  style: const TextStyle(color: AppColors.danger, fontSize: 12)),
-        ),
-        actions: [
-          TextButton(
-              key: const Key('problem_cancel'),
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Annuler')),
-          FilledButton(
-              key: const Key('problem_confirm'),
-              onPressed: _submit,
-              child: const Text('Signaler')),
-        ],
-      );
+    title: Text('Problème · ${widget.stop.storeName}'),
+    content: LabeledField(
+      label: 'Commentaire (obligatoire)',
+      controller: _comment,
+      fieldKey: const Key('problem_comment'),
+      hint: 'Magasin fermé, colis non prêts…',
+      maxLines: 3,
+      error: _error == null
+          ? null
+          : Text(
+              _error!,
+              key: const Key('problem_error'),
+              style: const TextStyle(color: AppColors.danger, fontSize: 12),
+            ),
+    ),
+    actions: [
+      TextButton(
+        key: const Key('problem_cancel'),
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        key: const Key('problem_confirm'),
+        onPressed: _submit,
+        child: const Text('Signaler'),
+      ),
+    ],
+  );
 }
 
 class _OtherCollectionTile extends StatelessWidget {
@@ -415,35 +512,40 @@ class _OtherCollectionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key('driver_collection_${c.id}'),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${formatLongDate(c.date)} · ${c.zone}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.ink)),
-                      const SizedBox(height: 2),
-                      Text('${plural(c.stops.length, 'arrêt')} · ${c.totalParcels} colis',
-                          style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
-                    ],
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      key: Key('driver_collection_${c.id}'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${formatLongDate(c.date)} · ${c.zone}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
                   ),
-                ),
-                const Icon(Icons.chevron_right, color: AppColors.ink3),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    '${plural(c.stops.length, 'arrêt')} · ${c.totalParcels} colis',
+                    style: const TextStyle(fontSize: 12, color: AppColors.ink3),
+                  ),
+                ],
+              ),
             ),
-          ),
+            const Icon(Icons.chevron_right, color: AppColors.ink3),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

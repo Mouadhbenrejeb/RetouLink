@@ -38,7 +38,10 @@ class FilterChips<T> extends StatelessWidget {
       showCheckmark: false,
       onSelected: (_) => onSelected(o.value),
       backgroundColor: AppColors.surface,
-      selectedColor: AppColors.ink,
+      selectedColor: AppColors.primary,
+      elevation: 0,
+      selectedShadowColor: AppColors.primary,
+      pressElevation: 0,
       labelStyle: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w600,

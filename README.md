@@ -130,6 +130,19 @@ Modèle de données Firestore :
 
 Statuts : `pending` (En attente), `approved` (Validée), `rejected` (Refusée), `correction` (À corriger), `planned` (Planifiée), `collected` (Collectée).
 
+## Design et animations (v1.5.0)
+
+Identité visuelle RetouLink 2.0, définie dans `lib/core/theme/app_theme.dart` et les widgets partagés :
+
+- **Couleurs** : dégradé de marque nuit → indigo → violet (`#1E1B4B → #4338CA → #7C3AED`), accent cyan `#06B6D4`, fond `#F4F6FC`. Les badges de statut gardent un contraste ≥ 4,5:1.
+- **Intro animée** au lancement (1,9 s) : le logo apparaît, le nom puis le slogan « Les retours fournisseurs, sans détour » ; fond de lancement Android de la même couleur (`res/values/colors.xml`). Widget `IntroOverlay` (`lib/core/widgets/brand.dart`).
+- **Écran de connexion** : en-tête en dégradé avec une animation de route : une camionnette part du magasin et rejoint le dépôt, qui s'allume à l'arrivée (`RouteMotion`).
+- **En-têtes** des espaces en dégradé aux coins arrondis, cartes à ombre douce, bouton principal en dégradé, filtre sélectionné en indigo.
+- **Animations** (`lib/core/widgets/motion.dart`) : apparition en cascade des cartes (`FadeSlideIn`), compteurs qui défilent (`CountUpText`), barres de progression et de statistiques qui se remplissent, transitions de page en fondu.
+- **Tournée du chauffeur** : carte héros en dégradé (date, arrêts, colis, départ, progression).
+
+Toutes les animations sont finies (aucune boucle) : elles ne consomment rien une fois jouées et les tests restent déterministes (l'intro est désactivée dans les tests par `introEnabledProvider`).
+
 ## Planification par IA (US13)
 
 - **Par défaut : Firebase AI Logic** (Gemini Developer API, plan gratuit Spark). L'application construit le prompt (identifiants, positions GPS, colis et capacités uniquement : aucun nom ni téléphone), impose un schéma JSON à Gemini et revérifie la réponse (date, chauffeur, véhicule, capacité) avant de l'afficher. Modèles essayés dans l'ordre : `gemini-3.8-flash`, puis `gemini-3.5-flash-lite` si le premier est surchargé ou hors quota.

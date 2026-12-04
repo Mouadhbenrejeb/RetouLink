@@ -32,7 +32,7 @@ class StoresScreen extends ConsumerWidget {
       body: AsyncBody(
         value: stores,
         data: (list) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
             const SectionTitle('Dépôt'),
             const SizedBox(height: 8),
@@ -48,8 +48,8 @@ class StoresScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             SectionTitle('Magasins', trailing: plural(list.length, 'magasin')),
             const SizedBox(height: 8),
-            for (final s in list) ...[
-              _StoreRow(s),
+            for (final (motionIndex, s) in list.indexed) ...[
+              FadeSlideIn(index: motionIndex, child: _StoreRow(s)),
               const SizedBox(height: 8),
             ],
           ],
@@ -65,15 +65,16 @@ class _StoreRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ResourceRow(
-        key: Key('store_${s.id}'),
-        icon: Icons.storefront_outlined,
-        title: s.name,
-        subtitle: '${s.address} · ${formatCoordinates(s.lat, s.lng)}',
-        trailing: s.zone.isEmpty
-            ? null
-            : Pill(s.zone,
-                (background: const Color(0xFFDBEAFE), foreground: const Color(0xFF1E40AF)),
-                dot: false),
-        onTap: () => context.push('/admin/magasins/${s.id}'),
-      );
+    key: Key('store_${s.id}'),
+    icon: Icons.storefront_outlined,
+    title: s.name,
+    subtitle: '${s.address} · ${formatCoordinates(s.lat, s.lng)}',
+    trailing: s.zone.isEmpty
+        ? null
+        : Pill(s.zone, (
+            background: const Color(0xFFDBEAFE),
+            foreground: const Color(0xFF1E40AF),
+          ), dot: false),
+    onTap: () => context.push('/admin/magasins/${s.id}'),
+  );
 }

@@ -73,7 +73,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       bottomNavigationBar:
           tab < 0 ? null : RoleBottomNav(role: user.role, selectedIndex: tab),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
           Card(
             child: Padding(

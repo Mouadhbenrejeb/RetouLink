@@ -45,10 +45,7 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
       appBar: BigAppBar(
         overline: user?.name ?? '',
         title: 'Mes retours',
-        actions: const [
-          NotificationBell(),
-          LogoutButton(),
-        ],
+        actions: const [NotificationBell(), LogoutButton()],
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('new_request'),
@@ -56,14 +53,16 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Nouvelle demande'),
       ),
-      bottomNavigationBar:
-          const RoleBottomNav(role: UserRole.store, selectedIndex: 0),
+      bottomNavigationBar: const RoleBottomNav(
+        role: UserRole.store,
+        selectedIndex: 0,
+      ),
       body: AsyncBody(
         value: requests,
         data: (list) {
           final visible = list.where(_filter.accepts).toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             children: [
               _Counters(list),
               const SizedBox(height: 12),
@@ -84,8 +83,8 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
                       ? "Vous n'avez encore aucune demande de retour."
                       : 'Aucune demande ne correspond à ce filtre.',
                 ),
-              for (final r in visible) ...[
-                _RequestCard(r),
+              for (final (motionIndex, r) in visible.indexed) ...[
+                FadeSlideIn(index: motionIndex, child: _RequestCard(r)),
                 const SizedBox(height: 10),
               ],
             ],
@@ -137,49 +136,62 @@ class _RequestCard extends StatelessWidget {
         key: Key('store_request_${r.ref}'),
         onTap: () => context.push('/magasin/demande/${r.id}'),
         child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(r.ref,
-                          style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.ink)),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      r.ref,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
                     ),
-                    StatusBadge(r.status),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(requestSummary(r),
-                    style: const TextStyle(fontSize: 14, color: AppColors.ink2)),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(Icons.calendar_today_outlined,
-                        size: 14, color: AppColors.ink3),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text('Créée le ${formatShortDate(r.createdAt)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
-                    ),
-                  ],
-                ),
-                if (note != null && r.status == ReturnStatus.correction) ...[
-                  const SizedBox(height: 10),
-                  InfoBox('Fournisseur : $note'),
-                ] else if (note != null && r.status == ReturnStatus.rejected) ...[
-                  const SizedBox(height: 10),
-                  InfoBox('Fournisseur : $note', tone: InfoBoxTone.danger),
+                  ),
+                  StatusBadge(r.status),
                 ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                requestSummary(r),
+                style: const TextStyle(fontSize: 14, color: AppColors.ink2),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 14,
+                    color: AppColors.ink3,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Créée le ${formatShortDate(r.createdAt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.ink3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (note != null && r.status == ReturnStatus.correction) ...[
+                const SizedBox(height: 10),
+                InfoBox('Fournisseur : $note'),
+              ] else if (note != null && r.status == ReturnStatus.rejected) ...[
+                const SizedBox(height: 10),
+                InfoBox('Fournisseur : $note', tone: InfoBoxTone.danger),
               ],
-            ),
+            ],
           ),
+        ),
       ),
     );
   }

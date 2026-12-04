@@ -51,22 +51,25 @@ class _SupplierHomeScreenState extends ConsumerState<SupplierHomeScreen> {
               ? _filter
               : _filter.withStore(null);
           final visible = filter.apply(list);
-          final defaultView = filter.status == StatusFilter.toReview && filter.storeId == null;
+          final defaultView =
+              filter.status == StatusFilter.toReview && filter.storeId == null;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               FilterChips<StatusFilter>(
                 options: [
                   for (final f in StatusFilter.values)
                     ChipOption(
-                        f,
-                        f == StatusFilter.toReview
-                            ? '${f.label} · ${filter.countFor(f, list)}'
-                            : f.label,
-                        key: Key('supplier_filter_${f.name}')),
+                      f,
+                      f == StatusFilter.toReview
+                          ? '${f.label} · ${filter.countFor(f, list)}'
+                          : f.label,
+                      key: Key('supplier_filter_${f.name}'),
+                    ),
                 ],
                 selected: filter.status,
-                onSelected: (f) => setState(() => _filter = filter.withStatus(f)),
+                onSelected: (f) =>
+                    setState(() => _filter = filter.withStatus(f)),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
@@ -75,37 +78,49 @@ class _SupplierHomeScreenState extends ConsumerState<SupplierHomeScreen> {
                 isExpanded: true,
                 borderRadius: BorderRadius.circular(12),
                 decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.storefront_outlined, size: 20)),
+                  prefixIcon: Icon(Icons.storefront_outlined, size: 20),
+                ),
                 items: [
                   const DropdownMenuItem<String?>(
-                      value: null, child: Text('Tous les magasins')),
+                    value: null,
+                    child: Text('Tous les magasins'),
+                  ),
                   for (final s in stores)
                     DropdownMenuItem<String?>(
-                        key: Key('store_option_${s.id}'),
-                        value: s.id,
-                        child: Text(s.name, overflow: TextOverflow.ellipsis)),
+                      key: Key('store_option_${s.id}'),
+                      value: s.id,
+                      child: Text(s.name, overflow: TextOverflow.ellipsis),
+                    ),
                 ],
-                onChanged: (id) => setState(() => _filter = filter.withStore(id)),
+                onChanged: (id) =>
+                    setState(() => _filter = filter.withStore(id)),
               ),
               const SizedBox(height: 12),
               Semantics(
                 liveRegion: true,
-                child: Text(resultCountLabel(visible.length),
-                    key: const Key('result_count'),
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink2)),
+                child: Text(
+                  resultCountLabel(visible.length),
+                  key: const Key('result_count'),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink2,
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
               if (visible.isEmpty)
                 EmptyState(
                   icon: Icons.inbox_outlined,
-                  title: defaultView ? 'Aucune demande à examiner' : 'Aucune demande',
+                  title: defaultView
+                      ? 'Aucune demande à examiner'
+                      : 'Aucune demande',
                   message: defaultView
                       ? 'Les nouvelles demandes des magasins apparaîtront ici.'
                       : 'Aucune demande ne correspond à ces filtres.',
                 ),
-              for (final r in visible) ...[
-                _RequestTile(r),
+              for (final (motionIndex, r) in visible.indexed) ...[
+                FadeSlideIn(index: motionIndex, child: _RequestTile(r)),
                 const SizedBox(height: 10),
               ],
             ],
@@ -122,65 +137,80 @@ class _RequestTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key('request_${r.ref}'),
-          onTap: () => context.push('/fournisseur/demande/${r.id}'),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      key: Key('request_${r.ref}'),
+      onTap: () => context.push('/fournisseur/demande/${r.id}'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                          color: AppColors.primaryContainer,
-                          borderRadius: BorderRadius.circular(10)),
-                      child: const Icon(Icons.storefront_outlined,
-                          size: 20, color: AppColors.primary),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(r.storeName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.ink)),
-                          const SizedBox(height: 2),
-                          Text('${r.ref} · ${formatRelativeDate(r.createdAt)}',
-                              style: const TextStyle(
-                                  fontSize: 12, color: AppColors.ink3)),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right, color: AppColors.ink3),
-                  ],
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.storefront_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
                 ),
-                const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Row(
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(requestSummary(r),
-                            style: const TextStyle(
-                                fontSize: 14, color: AppColors.ink2)),
+                      Text(
+                        r.storeName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
                       ),
-                      StatusBadge(r.status),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${r.ref} · ${formatRelativeDate(r.createdAt)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.ink3,
+                        ),
+                      ),
                     ],
                   ),
                 ),
+                const Icon(Icons.chevron_right, color: AppColors.ink3),
               ],
             ),
-          ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      requestSummary(r),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.ink2,
+                      ),
+                    ),
+                  ),
+                  StatusBadge(r.status),
+                ],
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

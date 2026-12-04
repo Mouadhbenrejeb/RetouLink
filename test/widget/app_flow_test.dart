@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retoulink/core/widgets/brand.dart';
 import 'package:retoulink/features/planning/domain/road_route.dart';
 import 'package:retoulink/features/planning/presentation/route_map.dart';
 import 'package:retoulink/app.dart';
@@ -19,6 +20,7 @@ Future<DemoDatabase> _pumpApp(WidgetTester tester) async {
         ...demoOverrides(db),
         mapTilesEnabledProvider.overrideWithValue(false),
         routingServiceProvider.overrideWithValue(const StraightLineRouting()),
+        introEnabledProvider.overrideWithValue(false),
       ],
       child: const RetouLinkApp(),
     ),

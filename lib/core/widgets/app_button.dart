@@ -22,17 +22,21 @@ class AppButton extends StatelessWidget {
   final bool loading;
 
   ButtonStyle _style() => switch (variant) {
-        AppButtonVariant.primary => FilledButton.styleFrom(),
-        AppButtonVariant.secondary => FilledButton.styleFrom(
-            backgroundColor: AppColors.primaryContainer,
-            foregroundColor: AppColors.primary),
-        AppButtonVariant.success => FilledButton.styleFrom(
-            backgroundColor: AppColors.success, foregroundColor: Colors.white),
-        AppButtonVariant.outline => OutlinedButton.styleFrom(),
-        AppButtonVariant.danger => OutlinedButton.styleFrom(
-            foregroundColor: AppColors.danger,
-            side: const BorderSide(color: AppColors.danger, width: 1.5)),
-      };
+    AppButtonVariant.primary => FilledButton.styleFrom(),
+    AppButtonVariant.secondary => FilledButton.styleFrom(
+      backgroundColor: AppColors.primaryContainer,
+      foregroundColor: AppColors.primary,
+    ),
+    AppButtonVariant.success => FilledButton.styleFrom(
+      backgroundColor: AppColors.success,
+      foregroundColor: Colors.white,
+    ),
+    AppButtonVariant.outline => OutlinedButton.styleFrom(),
+    AppButtonVariant.danger => OutlinedButton.styleFrom(
+      foregroundColor: AppColors.danger,
+      side: const BorderSide(color: AppColors.danger, width: 1.5),
+    ),
+  };
 
   bool get _filled =>
       variant != AppButtonVariant.outline && variant != AppButtonVariant.danger;
@@ -44,17 +48,49 @@ class AppButton extends StatelessWidget {
             width: 22,
             height: 22,
             child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: _filled ? Colors.white : AppColors.primary),
+              strokeWidth: 2.5,
+              color: _filled ? Colors.white : AppColors.primary,
+            ),
           )
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+              if (icon != null) ...[
+                Icon(icon, size: 20),
+                const SizedBox(width: 8),
+              ],
               Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
             ],
           );
     final action = loading ? null : onPressed;
+    if (variant == AppButtonVariant.primary && onPressed != null) {
+      // Bouton principal : dégradé indigo → violet avec halo coloré.
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [AppColors.primary, AppColors.violet],
+          ),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.35),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            disabledBackgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            minimumSize: const Size(48, 52),
+          ),
+          onPressed: action,
+          child: content,
+        ),
+      );
+    }
     return _filled
         ? FilledButton(style: _style(), onPressed: action, child: content)
         : OutlinedButton(style: _style(), onPressed: action, child: content);

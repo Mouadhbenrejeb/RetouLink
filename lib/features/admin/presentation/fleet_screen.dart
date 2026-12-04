@@ -32,22 +32,29 @@ class FleetScreen extends ConsumerWidget {
       body: AsyncBody(
         value: vehicles,
         data: (list) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
-            SectionTitle('Véhicules', trailing: plural(list.length, 'véhicule')),
+            SectionTitle(
+              'Véhicules',
+              trailing: plural(list.length, 'véhicule'),
+            ),
             const SizedBox(height: 8),
             if (list.isEmpty)
               const EmptyState(
                 icon: Icons.local_shipping_outlined,
                 title: 'Aucun véhicule',
-                message: 'Ajoutez les véhicules de collecte et leur capacité en colis.',
+                message:
+                    'Ajoutez les véhicules de collecte et leur capacité en colis.',
               ),
-            for (final v in list) ...[
-              _VehicleRow(v),
+            for (final (motionIndex, v) in list.indexed) ...[
+              FadeSlideIn(index: motionIndex, child: _VehicleRow(v)),
               const SizedBox(height: 8),
             ],
             const SizedBox(height: 16),
-            SectionTitle('Chauffeurs', trailing: plural(drivers.length, 'chauffeur')),
+            SectionTitle(
+              'Chauffeurs',
+              trailing: plural(drivers.length, 'chauffeur'),
+            ),
             const SizedBox(height: 4),
             const Text(
               'Les comptes Chauffeur sont créés dans « Utilisateurs ». '
@@ -55,8 +62,8 @@ class FleetScreen extends ConsumerWidget {
               style: TextStyle(fontSize: 13, color: AppColors.ink3),
             ),
             const SizedBox(height: 8),
-            for (final d in drivers) ...[
-              _DriverRow(d),
+            for (final (motionIndex, d) in drivers.indexed) ...[
+              FadeSlideIn(index: motionIndex, child: _DriverRow(d)),
               const SizedBox(height: 8),
             ],
           ],
@@ -74,16 +81,24 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        children: [
-          Expanded(
-            child: Text(title,
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: AppColors.ink,
           ),
-          if (trailing != null)
-            Text(trailing!, style: const TextStyle(fontSize: 13, color: AppColors.ink3)),
-        ],
-      );
+        ),
+      ),
+      if (trailing != null)
+        Text(
+          trailing!,
+          style: const TextStyle(fontSize: 13, color: AppColors.ink3),
+        ),
+    ],
+  );
 }
 
 /// Ligne blanche cliquable : icône, titre, sous-titre et élément à droite.
@@ -107,53 +122,64 @@ class ResourceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.divider),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                      color: muted ? AppColors.surfaceVariant : AppColors.primaryContainer,
-                      borderRadius: BorderRadius.circular(10)),
-                  child: Icon(icon,
-                      size: 20, color: muted ? AppColors.ink3 : AppColors.primary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: muted ? AppColors.ink3 : AppColors.ink)),
-                      const SizedBox(height: 2),
-                      Text(subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
-                    ],
-                  ),
-                ),
-                if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-              ],
+    color: AppColors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: AppColors.divider),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: muted
+                    ? AppColors.surfaceVariant
+                    : AppColors.primaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                size: 20,
+                color: muted ? AppColors.ink3 : AppColors.primary,
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: muted ? AppColors.ink3 : AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: AppColors.ink3),
+                  ),
+                ],
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _VehicleRow extends StatelessWidget {
@@ -162,19 +188,20 @@ class _VehicleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ResourceRow(
-        key: Key('vehicle_${v.plate}'),
-        icon: Icons.local_shipping_outlined,
-        title: v.plate,
-        subtitle: [
-          if (v.label.isNotEmpty) v.label,
-          if (!v.active) 'inactif',
-        ].join(' · '),
-        muted: !v.active,
-        trailing: Pill('${v.capacityParcels} colis',
-            (background: AppColors.surfaceVariant, foreground: AppColors.ink2),
-            dot: false),
-        onTap: () => context.push('/admin/flotte/vehicule/${v.id}'),
-      );
+    key: Key('vehicle_${v.plate}'),
+    icon: Icons.local_shipping_outlined,
+    title: v.plate,
+    subtitle: [
+      if (v.label.isNotEmpty) v.label,
+      if (!v.active) 'inactif',
+    ].join(' · '),
+    muted: !v.active,
+    trailing: Pill('${v.capacityParcels} colis', (
+      background: AppColors.surfaceVariant,
+      foreground: AppColors.ink2,
+    ), dot: false),
+    onTap: () => context.push('/admin/flotte/vehicule/${v.id}'),
+  );
 }
 
 class _DriverRow extends ConsumerWidget {
@@ -197,12 +224,14 @@ class _DriverRow extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Annuler')),
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Annuler'),
+          ),
           TextButton(
-              key: const Key('driver_phone_save'),
-              onPressed: () => Navigator.of(context).pop(controller.text),
-              child: const Text('Enregistrer')),
+            key: const Key('driver_phone_save'),
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Enregistrer'),
+          ),
         ],
       ),
     );
@@ -211,7 +240,11 @@ class _DriverRow extends ConsumerWidget {
     await _save(context, ref, d.copyWith(phone: phone));
   }
 
-  Future<void> _save(BuildContext context, WidgetRef ref, DriverProfile updated) async {
+  Future<void> _save(
+    BuildContext context,
+    WidgetRef ref,
+    DriverProfile updated,
+  ) async {
     try {
       await ref.read(resourcesRepositoryProvider).saveDriver(updated);
     } on ResourceException catch (e) {
@@ -221,19 +254,19 @@ class _DriverRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ResourceRow(
-        key: Key('driver_${d.id}'),
-        icon: Icons.badge_outlined,
-        title: d.name,
-        subtitle: [
-          d.phone.isEmpty ? 'Téléphone non renseigné' : d.phone,
-          d.available ? 'disponible' : 'indisponible',
-        ].join(' · '),
-        muted: !d.available,
-        trailing: Switch(
-          key: Key('driver_available_${d.id}'),
-          value: d.available,
-          onChanged: (v) => _save(context, ref, d.copyWith(available: v)),
-        ),
-        onTap: () => _editPhone(context, ref),
-      );
+    key: Key('driver_${d.id}'),
+    icon: Icons.badge_outlined,
+    title: d.name,
+    subtitle: [
+      d.phone.isEmpty ? 'Téléphone non renseigné' : d.phone,
+      d.available ? 'disponible' : 'indisponible',
+    ].join(' · '),
+    muted: !d.available,
+    trailing: Switch(
+      key: Key('driver_available_${d.id}'),
+      value: d.available,
+      onChanged: (v) => _save(context, ref, d.copyWith(available: v)),
+    ),
+    onTap: () => _editPhone(context, ref),
+  );
 }
