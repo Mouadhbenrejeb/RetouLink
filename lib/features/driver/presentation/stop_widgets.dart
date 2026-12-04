@@ -51,9 +51,11 @@ class StopNumber extends StatelessWidget {
 
 /// Barre d'avancement « 2 / 4 arrêts terminés ».
 class TourProgress extends StatelessWidget {
-  const TourProgress({super.key, required this.done, required this.total});
+  const TourProgress(
+      {super.key, required this.done, required this.total, this.onDark = false});
   final int done;
   final int total;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -64,17 +66,17 @@ class TourProgress extends StatelessWidget {
           children: [
             Text('$done / ${plural(total, 'arrêt')} terminés',
                 key: const Key('tour_progress'),
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.ink2)),
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: onDark ? Colors.white : AppColors.ink2)),
             const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: total == 0 ? 0 : done / total,
-                minHeight: 8,
-                backgroundColor: AppColors.surfaceVariant,
-                color: AppColors.success,
-              ),
+            AnimatedBar(
+              value: total == 0 ? 0 : done / total,
+              color: onDark ? AppColors.accent : AppColors.success,
+              background: onDark
+                  ? Colors.white.withValues(alpha: 0.2)
+                  : AppColors.surfaceVariant,
             ),
           ],
         ),
