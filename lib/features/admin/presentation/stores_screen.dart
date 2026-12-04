@@ -20,6 +20,8 @@ class StoresScreen extends ConsumerWidget {
       appBar: const BigAppBar(
         overline: 'Administration',
         title: 'Magasins',
+        accent: 'le réseau.',
+        photo: 'assets/images/store.jpg',
         actions: [LogoutButton()],
       ),
       floatingActionButton: FloatingActionButton.extended(

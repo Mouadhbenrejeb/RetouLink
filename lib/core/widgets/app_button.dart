@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-enum AppButtonVariant { primary, secondary, outline, danger, success }
+enum AppButtonVariant { primary, secondary, outline, danger, success, lime }
 
-/// Bouton de la maquette : hauteur 48, rayon 12, libellé 15 semi-gras.
+/// Bouton pilule : encre (principal), citron (action forte), contour…
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -24,12 +24,12 @@ class AppButton extends StatelessWidget {
   ButtonStyle _style() => switch (variant) {
     AppButtonVariant.primary => FilledButton.styleFrom(),
     AppButtonVariant.secondary => FilledButton.styleFrom(
-      backgroundColor: AppColors.primaryContainer,
-      foregroundColor: AppColors.primary,
+      backgroundColor: AppColors.surfaceVariant,
+      foregroundColor: AppColors.ink,
     ),
-    AppButtonVariant.success => FilledButton.styleFrom(
-      backgroundColor: AppColors.success,
-      foregroundColor: Colors.white,
+    AppButtonVariant.success || AppButtonVariant.lime => FilledButton.styleFrom(
+      backgroundColor: AppColors.lime,
+      foregroundColor: AppColors.ink,
     ),
     AppButtonVariant.outline => OutlinedButton.styleFrom(),
     AppButtonVariant.danger => OutlinedButton.styleFrom(
@@ -49,7 +49,10 @@ class AppButton extends StatelessWidget {
             height: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
-              color: _filled ? Colors.white : AppColors.primary,
+              color: switch (variant) {
+                AppButtonVariant.primary => Colors.white,
+                _ => AppColors.ink,
+              },
             ),
           )
         : Row(
@@ -63,34 +66,6 @@ class AppButton extends StatelessWidget {
             ],
           );
     final action = loading ? null : onPressed;
-    if (variant == AppButtonVariant.primary && onPressed != null) {
-      // Bouton principal : dégradé indigo → violet avec halo coloré.
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.primary, AppColors.violet],
-          ),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            minimumSize: const Size(48, 52),
-          ),
-          onPressed: action,
-          child: content,
-        ),
-      );
-    }
     return _filled
         ? FilledButton(style: _style(), onPressed: action, child: content)
         : OutlinedButton(style: _style(), onPressed: action, child: content);

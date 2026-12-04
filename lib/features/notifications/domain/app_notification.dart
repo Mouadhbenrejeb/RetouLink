@@ -135,7 +135,7 @@ List<AppNotification> notificationsForCollectionAccepted(Collection c, AppUser b
   return _clean([
     AppNotification(
       userId: c.driverId,
-      title: 'Nouvelle collecte attribuée',
+      title: 'Nouvelle mission à confirmer',
       body: '${frenchDate(c.date)} · ${c.stops.length} arrêt${c.stops.length > 1 ? 's' : ''}'
           ' · ${c.totalParcels} colis · ${c.vehiclePlate}',
       collectionId: c.id,
@@ -152,6 +152,42 @@ List<AppNotification> notificationsForCollectionAccepted(Collection c, AppUser b
         createdAt: now,
         createdBy: by.id,
       ),
+  ]);
+}
+
+/// Mission réattribuée → nouveau chauffeur.
+List<AppNotification> notificationsForReassign(Collection c, AppUser by, {DateTime? at}) =>
+    _clean([
+      AppNotification(
+        userId: c.driverId,
+        title: 'Nouvelle mission à confirmer',
+        body: '${frenchDate(c.date)} · ${c.zone} · ${c.stops.length} arrêt'
+            '${c.stops.length > 1 ? 's' : ''} · ${c.totalParcels} colis',
+        collectionId: c.id,
+        createdAt: at ?? DateTime.now(),
+        createdBy: by.id,
+      ),
+    ]);
+
+/// Mission acceptée ou refusée par le chauffeur → logistique.
+List<AppNotification> notificationsForDriverResponse(Collection c, AppUser driver,
+    {DateTime? at}) {
+  final accepted = c.driverResponse == DriverResponse.accepted;
+  return _clean([
+    AppNotification(
+      userId: c.createdByUid ?? '',
+      title: accepted
+          ? '${driver.name} a accepté la mission'
+          : '${driver.name} a refusé la mission',
+      body: accepted
+          ? '${c.zone} · ${frenchDate(c.date)} · ${c.stops.length} arrêt'
+              '${c.stops.length > 1 ? 's' : ''}.'
+          : '${c.zone} · ${frenchDate(c.date)} — « ${c.refuseReason ?? ''} ». '
+              'Pense à la réattribuer.',
+      collectionId: c.id,
+      createdAt: at ?? c.driverRespondedAt ?? DateTime.now(),
+      createdBy: driver.id,
+    ),
   ]);
 }
 

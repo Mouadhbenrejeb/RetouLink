@@ -252,6 +252,8 @@ void main() {
     await loginAs(tester, 'fournisseur@retoulink.tn');
     await tester.tap(find.text('Collectes'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(Key('plan_$zone')), 200);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key('plan_$zone')));
     await tester.pumpAndSettle();
   }

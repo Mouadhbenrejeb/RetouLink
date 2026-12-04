@@ -87,8 +87,23 @@ service cloud.firestore {
         // Chauffeur (US17) : uniquement sa collecte, planifiée ou en cours,
         // et uniquement l'état des arrêts et l'avancement (même nombre
         // d'arrêts ; chauffeur, véhicule, date et demandes inchangés).
+        // Chauffeur : accepte ou refuse sa mission tant qu'elle est « À
+        // confirmer » (seuls les champs de la réponse changent ; un refus
+        // porte un motif).
         || (hasRole('driver')
           && resource.data.driverId == request.auth.uid
+          && resource.data.status == 'accepted'
+          && resource.data.get('driverResponse', 'accepted') == 'pending'
+          && request.resource.data.driverResponse in ['accepted', 'refused']
+          && (request.resource.data.driverResponse == 'accepted'
+              || request.resource.data.refuseReason is string)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['driverResponse', 'driverRespondedAt', 'refuseReason']))
+        // Arrêts : seulement sur une mission acceptée (les collectes créées
+        // avant la réponse du chauffeur n'ont pas ce champ).
+        || (hasRole('driver')
+          && resource.data.driverId == request.auth.uid
+          && resource.data.get('driverResponse', 'accepted') == 'accepted'
           && resource.data.status in ['accepted', 'inProgress']
           && request.resource.data.status in ['inProgress', 'done']
           && request.resource.data.stops.size() == resource.data.stops.size()

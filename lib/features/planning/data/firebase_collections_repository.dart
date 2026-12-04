@@ -7,6 +7,7 @@ import '../../driver/domain/tour.dart';
 import '../../returns/domain/return_request.dart';
 import '../domain/collection.dart';
 import '../domain/planning.dart';
+import '../domain/resources.dart';
 
 /// Collectes dans Cloud Firestore (`collections`).
 class FirebaseCollectionsRepository implements CollectionsRepository {
@@ -91,6 +92,49 @@ class FirebaseCollectionsRepository implements CollectionsRepository {
     });
     await _notify(notificationsForStopUpdate(update, driver));
     return update;
+  }
+
+  /// Vérifie que le nouveau chauffeur est libre ce jour-là, puis change le
+  /// chauffeur et remet la réponse « À confirmer ».
+  @override
+  Future<Collection> reassignDriver(String collectionId, DriverProfile driver, AppUser by) async {
+    final snap = await _col.doc(collectionId).get();
+    if (!snap.exists) throw TourException('Collecte introuvable : $collectionId');
+    final current = _fromDoc(snap);
+    final sameDay = await _col.where('day', isEqualTo: current.day).get();
+    final c = decideReassign(current, driver, by,
+        all: [for (final d in sameDay.docs) _fromDoc(d)]);
+    await _col.doc(collectionId).update({
+      'driverId': c.driverId,
+      'driverName': c.driverName,
+      'driverResponse': c.driverResponse.name,
+      'driverRespondedAt': null,
+      'refuseReason': null,
+    });
+    await _notify(notificationsForReassign(c, by));
+    return c;
+  }
+
+  /// Transaction : relit la collecte, vérifie qu'elle attend la réponse du
+  /// chauffeur, puis n'écrit que les trois champs de la réponse (seuls
+  /// champs autorisés par les règles Firestore pour cette étape).
+  @override
+  Future<Collection> respondToMission(String collectionId, AppUser driver,
+      {required bool accept, String? reason}) async {
+    final docRef = _col.doc(collectionId);
+    final updated = await _db.runTransaction((tx) async {
+      final snap = await tx.get(docRef);
+      if (!snap.exists) throw TourException('Collecte introuvable : $collectionId');
+      final c = decideDriverResponse(_fromDoc(snap), driver, accept: accept, reason: reason);
+      tx.update(docRef, {
+        'driverResponse': c.driverResponse.name,
+        'driverRespondedAt': c.driverRespondedAt!.toIso8601String(),
+        'refuseReason': c.refuseReason,
+      });
+      return c;
+    });
+    await _notify(notificationsForDriverResponse(updated, driver));
+    return updated;
   }
 
   /// Vérifie que le chauffeur et le véhicule sont libres ce jour-là, puis,

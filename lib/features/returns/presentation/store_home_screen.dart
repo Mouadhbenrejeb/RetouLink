@@ -45,6 +45,8 @@ class _StoreHomeScreenState extends ConsumerState<StoreHomeScreen> {
       appBar: BigAppBar(
         overline: user?.name ?? '',
         title: 'Mes retours',
+        accent: 'en un coup d’œil.',
+        photo: 'assets/images/store.jpg',
         actions: const [NotificationBell(), LogoutButton()],
       ),
       floatingActionButton: FloatingActionButton.extended(

@@ -53,6 +53,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
       appBar: const BigAppBar(
         overline: 'Administration',
         title: 'Utilisateurs',
+        accent: 'qui fait quoi.',
+        photo: 'assets/images/fleet.jpg',
         actions: [LogoutButton()],
       ),
       floatingActionButton: FloatingActionButton.extended(

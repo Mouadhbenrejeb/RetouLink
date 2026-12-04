@@ -10,12 +10,15 @@ import '../../notifications/presentation/notifications_screen.dart';
 import '../../planning/domain/collection.dart';
 import '../../planning/presentation/route_map.dart';
 import '../domain/tour.dart';
+import 'mission_widgets.dart';
+import 'navigation_links.dart';
 import 'stop_widgets.dart';
 
 /// Espace Chauffeur « Ma tournée » (US16) : collectes attribuées, celle du
-/// jour d'abord, arrêts dans l'ordre avec l'heure prévue, trajet sur la
-/// carte CARTO. À chaque arrêt : « Je suis arrivé » → « Collecté », ou
-/// « Problème » avec un commentaire obligatoire (US17).
+/// jour d'abord. Une mission nouvelle s'ouvre en « À confirmer » : le
+/// chauffeur l'accepte (glisser) ou la refuse avec un motif. Ensuite :
+/// trajet sur la carte nuit, itinéraire dans Google Maps, et à chaque
+/// arrêt « Je suis arrivé » → « Collecté », ou « Problème » (US17).
 class DriverHomeScreen extends ConsumerStatefulWidget {
   const DriverHomeScreen({super.key, this.initialCollectionId});
 
@@ -41,6 +44,9 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
   /// Arrêt en cours d'enregistrement (bouton en chargement).
   int? _busyOrder;
 
+  /// Réponse à la mission en cours d'envoi.
+  bool _responding = false;
+
   Future<void> _act(
     Collection c,
     CollectionStop stop,
@@ -65,7 +71,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
       showMessage(
         context,
         update.completed
-            ? 'Tournée terminée. Merci !'
+            ? 'Tournée bouclée. Bon retour au dépôt !'
             : '${stop.storeName} : ${update.stop.status.label}.',
       );
     } on TourException catch (e) {
@@ -74,6 +80,38 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
       if (mounted) showMessage(context, 'Enregistrement impossible : $e');
     } finally {
       if (mounted) setState(() => _busyOrder = null);
+    }
+  }
+
+  Future<void> _respond(Collection c, {required bool accept}) async {
+    final driver = ref.read(authRepositoryProvider).currentUser;
+    if (driver == null) return;
+    String? reason;
+    if (!accept) {
+      reason = await showDialog<String>(
+        context: context,
+        builder: (_) => const RefuseMissionDialog(),
+      );
+      if (reason == null) return;
+    }
+    setState(() => _responding = true);
+    try {
+      await ref
+          .read(collectionsRepositoryProvider)
+          .respondToMission(c.id, driver, accept: accept, reason: reason);
+      if (!mounted) return;
+      showMessage(
+        context,
+        accept
+            ? 'Mission acceptée. Bonne route !'
+            : 'Mission refusée. La logistique est prévenue.',
+      );
+    } on TourException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (mounted) showMessage(context, 'Envoi impossible : $e');
+    } finally {
+      if (mounted) setState(() => _responding = false);
     }
   }
 
@@ -106,10 +144,10 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                 child: EmptyState(
                   key: Key('driver_empty'),
                   icon: Icons.map_outlined,
-                  title: 'Aucune collecte attribuée',
+                  title: 'Rien de prévu pour toi',
                   message:
-                      'Vos collectes apparaîtront ici dès que le responsable '
-                      'logistique aura validé une planification.',
+                      'Tes missions arrivent ici dès que la logistique '
+                      'planifie une tournée. Tu pourras les accepter ou les refuser.',
                 ),
               ),
             );
@@ -119,29 +157,44 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
             orElse: () => tour.first,
           );
           final others = tour.where((c) => c.id != current.id).toList();
+          final pending = current.awaitsDriver;
+          final waiting = others.where((c) => c.awaitsDriver).toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              _TourHeader(current, now: now),
-              const SizedBox(height: 12),
-              RouteMap(
-                depot: current.depot,
-                stops: [for (final s in current.stops) s.toPlanningStop()],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                // Estimation retenue à la planification (arrêts de 15 min
-                // compris) ; l'encart de la carte donne le trajet routier réel.
-                'Estimation du plan : ${formatDistance(current.distanceKm)} · '
-                '${formatDuration(current.durationMin)} arrêts compris',
-                style: const TextStyle(fontSize: 12, color: AppColors.ink3),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Arrêts',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+              // Une nouvelle mission attend pendant qu'une autre tournée est
+              // affichée : bandeau pour aller y répondre.
+              if (waiting.isNotEmpty) ...[
+                PendingMissionBanner(
+                  key: const Key('pending_banner'),
+                  count: waiting.length,
+                  first: waiting.first,
+                  onTap: () => setState(() => _selectedId = waiting.first.id),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (pending)
+                MissionOffer(
+                  collection: current,
+                  busy: _responding,
+                  onAccept: () => _respond(current, accept: true),
+                  onRefuse: () => _respond(current, accept: false),
+                )
+              else
+                _TourHeader(current, now: now),
+              const SizedBox(height: 22),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: pending ? 'Les arrêts ' : 'Arrêts '),
+                  TextSpan(
+                    text: pending ? 'à confirmer' : 'dans l’ordre',
+                    style: AppFonts.accent(18, color: AppColors.ink3),
+                  ),
+                ]),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
                   color: AppColors.ink,
                 ),
               ),
@@ -152,17 +205,26 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                   stop: s,
                   store: stores[s.storeId],
                   busy: _busyOrder == s.order,
-                  onAction: (a) => _act(current, s, a),
+                  // Pas d'action tant que la mission n'est pas acceptée.
+                  onAction: pending ? null : (a) => _act(current, s, a),
                 ),
                 const SizedBox(height: 10),
               ],
+              Text(
+                // Estimation retenue à la planification (arrêts de 15 min
+                // compris) ; l'encart de la carte donne le trajet routier réel.
+                'Estimation du plan : ${formatDistance(current.distanceKm)} · '
+                '${formatDuration(current.durationMin)} arrêts compris',
+                style: const TextStyle(fontSize: 12, color: AppColors.ink3),
+              ),
               if (others.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 22),
                 const Text(
                   'Autres collectes',
                   style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
                     color: AppColors.ink,
                   ),
                 ),
@@ -186,6 +248,8 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
   }
 }
 
+/// Bloc nuit de la tournée acceptée : jour, chiffres, avancement, carte
+/// (prochain arrêt en citron) et départ vers Google Maps.
 class _TourHeader extends StatelessWidget {
   const _TourHeader(this.c, {required this.now});
   final Collection c;
@@ -195,25 +259,22 @@ class _TourHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = progressOf(c);
     final today = isToday(c, now);
-    // Carte héros de la tournée : dégradé de la marque, texte blanc.
+    final next = nextStop(c);
+    final focus = next == null ? null : c.stops.indexOf(next);
+    final finished = c.status == CollectionStatus.done;
     return Container(
       decoration: BoxDecoration(
-        gradient: AppGradients.brand,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.35),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: AppColors.night,
+        borderRadius: BorderRadius.circular(30),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 16, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Column(
@@ -223,94 +284,127 @@ class _TourHeader extends StatelessWidget {
                         today ? "Aujourd'hui" : 'Prochaine collecte',
                         key: const Key('tour_day'),
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
-                          color: AppColors.accentContainer,
+                          color: AppColors.accent,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         formatLongDate(c.date),
                         style: const TextStyle(
-                          fontSize: 19,
+                          fontSize: 24,
+                          height: 1.1,
                           fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         '${c.zone} · ${c.vehiclePlate}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xCCFFFFFF),
+                          fontSize: 13.5,
+                          color: AppColors.onDarkMuted,
                         ),
                       ),
                     ],
                   ),
                 ),
-                CollectionStatusPill(c.status),
+                CollectionStatusPill(c.status, response: c.driverResponse),
               ],
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: StatTile(label: 'Arrêts', value: '${p.total}', onDark: true),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: StatTile(
-                    label: 'Colis',
-                    value: '${c.totalParcels}',
-                    onDark: true,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: StatTile(
-                    label: 'Départ',
-                    value: c.stops.isEmpty ? '—' : c.stops.first.plannedTime,
-                    onDark: true,
-                  ),
-                ),
-              ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+            child: MissionNumbers(c),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: TourProgress(done: p.done, total: p.total, onDark: true),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: RouteMap(
+              depot: c.depot,
+              stops: [for (final s in c.stops) s.toPlanningStop()],
+              dark: true,
+              focus: focus,
+              radius: 24,
+              height: 280,
             ),
-            const SizedBox(height: 12),
-            TourProgress(done: p.done, total: p.total, onDark: true),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+            child: finished
+                ? const TourDoneBanner()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (next != null)
+                        NavigateButton(
+                          key: const Key('navigate_next'),
+                          title: 'Itinéraire · arrêt ${next.order}',
+                          subtitle: next.storeName,
+                          onPressed: () => openDirections(context, nextStopDirections(next)),
+                        ),
+                      const SizedBox(height: 4),
+                      TextButton.icon(
+                        key: const Key('navigate_tour'),
+                        style: TextButton.styleFrom(foregroundColor: Colors.white),
+                        onPressed: () => openDirections(context, tourDirections(c)),
+                        icon: const Icon(Icons.map_outlined, size: 18),
+                        label: const Text('Toute la tournée dans Google Maps'),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Badge du statut d'une collecte (Planifiée, En cours, Terminée…).
+/// Badge du statut d'une collecte (Planifiée, En cours, Terminée…). Une
+/// collecte planifiée affiche aussi la réponse du chauffeur.
 class CollectionStatusPill extends StatelessWidget {
-  const CollectionStatusPill(this.status, {super.key});
+  const CollectionStatusPill(this.status, {super.key, this.response = DriverResponse.accepted});
   final CollectionStatus status;
+  final DriverResponse response;
 
   @override
-  Widget build(BuildContext context) => Pill(status.label, switch (status) {
-    CollectionStatus.inProgress => (
-      background: AppColors.infoContainer,
-      foreground: AppColors.info,
-    ),
-    CollectionStatus.done => (
-      background: const Color(0xFFDCFCE7),
-      foreground: AppColors.success,
-    ),
-    CollectionStatus.cancelled => (
-      background: AppColors.dangerContainer,
-      foreground: AppColors.danger,
-    ),
-    _ => (
-      background: const Color(0xFFEDE9FE),
-      foreground: const Color(0xFF6D28D9),
-    ),
-  });
+  Widget build(BuildContext context) {
+    final waiting = status == CollectionStatus.accepted && response != DriverResponse.accepted;
+    if (waiting) {
+      return Pill(
+        response == DriverResponse.pending ? 'À confirmer' : 'Refusée',
+        response == DriverResponse.pending
+            ? (background: AppColors.accent, foreground: AppColors.ink)
+            : (background: AppColors.dangerContainer, foreground: AppColors.danger),
+      );
+    }
+    return Pill(status.label, switch (status) {
+      CollectionStatus.inProgress => (
+        background: AppColors.primaryContainer,
+        foreground: AppColors.primaryDark,
+      ),
+      CollectionStatus.done => (
+        background: AppColors.accentContainer,
+        foreground: AppColors.ink,
+      ),
+      CollectionStatus.cancelled => (
+        background: AppColors.dangerContainer,
+        foreground: AppColors.danger,
+      ),
+      _ => (
+        background: AppColors.primaryContainer,
+        foreground: AppColors.primaryDark,
+      ),
+    });
+  }
 }
 
 /// Carte d'un arrêt : ordre, magasin, adresse, colis, heure prévue, état
@@ -331,10 +425,14 @@ class StopCard extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => Container(
     key: Key('stop_${stop.order}'),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(24),
+    ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -350,8 +448,9 @@ class StopCard extends StatelessWidget {
                     Text(
                       stop.storeName,
                       style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
                         color: AppColors.ink,
                       ),
                     ),
@@ -369,7 +468,7 @@ class StopCard extends StatelessWidget {
                     Text(
                       '${stop.ref} · ${stop.parcels} colis',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         color: AppColors.ink3,
                       ),
                     ),
@@ -384,8 +483,8 @@ class StopCard extends StatelessWidget {
                     stop.plannedTime,
                     key: Key('stop_time_${stop.order}'),
                     style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.ink,
                     ),
                   ),
@@ -408,13 +507,13 @@ class StopCard extends StatelessWidget {
             InfoBox('Problème : ${stop.comment}', tone: InfoBoxTone.danger),
           ],
           if (onAction != null && availableActions(stop.status).isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
               children: [
                 for (final (i, a) in availableActions(stop.status).indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
-                    flex: a == StopAction.problem ? 2 : 3,
+                    flex: a == StopAction.problem ? 4 : 5,
                     child: AppButton(
                       key: Key('stop_${a.name}_${stop.order}'),
                       label: a.label,
@@ -425,8 +524,8 @@ class StopCard extends StatelessWidget {
                       },
                       variant: switch (a) {
                         StopAction.arrive => AppButtonVariant.primary,
-                        StopAction.collect => AppButtonVariant.success,
-                        StopAction.problem => AppButtonVariant.danger,
+                        StopAction.collect => AppButtonVariant.lime,
+                        StopAction.problem => AppButtonVariant.secondary,
                       },
                       loading: busy && a != StopAction.problem,
                       onPressed: busy ? null : () => onAction!(a),

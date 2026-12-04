@@ -61,29 +61,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final isDemo = ref.watch(appModeProvider) == AppMode.demo;
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _Hero(),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
-                        child: _form(isDemo),
+      backgroundColor: AppColors.night,
+      body: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: IntrinsicHeight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: (box.maxHeight * 0.46).clamp(330.0, 430.0),
+                    child: const _Hero(),
+                  ),
+                  Expanded(
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(24, 26, 24, 20),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: _form(isDemo),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -92,15 +104,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FadeSlideIn(
+        FadeSlideIn(
           index: 1,
-          child: Text(
-            'Connexion',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              color: AppColors.ink,
+          child: Text.rich(
+            TextSpan(
+              text: 'Content de te ',
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.9,
+                color: AppColors.ink,
+              ),
+              children: [TextSpan(text: 'revoir.', style: AppFonts.accent(28))],
             ),
           ),
         ),
@@ -108,11 +123,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         const FadeSlideIn(
           index: 2,
           child: Text(
-            'Accédez à votre espace avec les identifiants fournis par votre administrateur.',
+            'Connecte-toi avec les identifiants donnés par ton administrateur.',
             style: TextStyle(
               fontSize: 14.5,
               height: 1.45,
-              color: AppColors.ink2,
+              color: AppColors.ink3,
             ),
           ),
         ),
@@ -174,13 +189,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: AppButton(
             key: const Key('login_submit'),
             label: 'Se connecter',
+            icon: Icons.arrow_forward_rounded,
             loading: _loading,
             onPressed: _submit,
           ),
         ),
         const SizedBox(height: 14),
         const Text(
-          "Pas de compte ? Contactez l'administrateur de votre entreprise.",
+          'Pas de compte ? Demande à ton responsable.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12.5, color: AppColors.ink3),
         ),
@@ -189,66 +205,115 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   );
 }
 
-/// En-tête de marque : logo, slogan et camionnette animée sur sa route.
+/// En-tête : vraie photo qui s'approche doucement, voile sombre, nom de
+/// l'application, camionnette qui suit sa route et grand titre qui monte
+/// ligne par ligne. Toutes les animations se jouent une seule fois.
 class _Hero extends StatelessWidget {
   const _Hero();
 
   @override
-  Widget build(BuildContext context) => BrandBackdrop(
-    child: SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 22),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    PopIn(child: BrandLogo(size: 42, onDark: true)),
-                    SizedBox(width: 12),
-                    Text(
-                      'RetouLink',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 18),
-                FadeSlideIn(
-                  child: Text(
-                    'Les retours fournisseurs,\nsans détour.',
-                    style: TextStyle(
-                      fontSize: 24,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                SizedBox(height: 6),
-                FadeSlideIn(
-                  index: 1,
-                  child: Text(
-                    'Demande · Validation · Planification IA · Collecte',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xBFFFFFFF)),
-                  ),
-                ),
-                SizedBox(height: 12),
-                RouteMotion(height: 78),
-              ],
-            ),
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      TweenAnimationBuilder<double>(
+        tween: Tween(begin: 1.18, end: 1),
+        duration: const Duration(milliseconds: 4200),
+        curve: Curves.easeOutCubic,
+        builder: (context, scale, child) =>
+            Transform.scale(scale: scale, child: child),
+        child: Image.asset(
+          'assets/images/welcome.jpg',
+          fit: BoxFit.cover,
+          alignment: const Alignment(0, -0.3),
+          errorBuilder: (_, _, _) => const SizedBox(),
+        ),
+      ),
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0x99141218), Color(0x1A141218), Color(0xF2141218)],
+            stops: [0, 0.35, 1],
           ),
         ),
       ),
-    ),
+      SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const PopIn(child: BrandWordmark(size: 32)),
+              // Petits écrans ou grand texte : le bloc titre se réduit au
+              // lieu de déborder.
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => Align(
+                    alignment: Alignment.bottomLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomLeft,
+                      child: SizedBox(
+                        width: box.maxWidth,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const RouteMotion(height: 64),
+                            const SizedBox(height: 10),
+                            const FadeSlideIn(
+                              index: 2,
+                              offset: 30,
+                              duration: Duration(milliseconds: 700),
+                              child: Text(
+                                'Tes retours,',
+                                style: TextStyle(
+                                  fontSize: 40,
+                                  height: 1.02,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -1.4,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            FadeSlideIn(
+                              index: 5,
+                              offset: 30,
+                              duration: const Duration(milliseconds: 700),
+                              child: Text(
+                                'on s’en occupe.',
+                                style: AppFonts.accent(
+                                  40,
+                                  color: AppColors.lime,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            const FadeSlideIn(
+                              index: 7,
+                              child: Text(
+                                'Tu déclares, le fournisseur valide, le camion passe.',
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  height: 1.4,
+                                  color: Color(0xD9FFFFFF),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
   );
 }
 
@@ -267,9 +332,8 @@ class _DemoAccounts extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: AppColors.primaryContainer,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFDCE0FF)),
+      color: AppColors.surfaceVariant,
+      borderRadius: BorderRadius.circular(22),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,10 +361,8 @@ class _DemoAccounts extends StatelessWidget {
                 label: Text(label),
                 tooltip: email,
                 backgroundColor: AppColors.surface,
-                side: const BorderSide(color: Color(0xFFD5DAF5)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
                 labelStyle: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
