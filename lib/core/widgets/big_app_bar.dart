@@ -10,97 +10,105 @@ const _overlineStyle = TextStyle(
   color: AppColors.ink3,
 );
 
-/// En-tête des écrans d'accueil : dégradé de la marque, coins arrondis,
-/// formes décoratives, surtitre + grand titre qui apparaissent en fondu.
+/// En-tête des écrans principaux : surtitre, grand titre et, en option,
+/// un mot en italique ([accent]). Avec [photo] (image du dossier
+/// assets/images), l'en-tête devient une photo voilée aux coins arrondis.
 class BigAppBar extends StatelessWidget implements PreferredSizeWidget {
   const BigAppBar({
     super.key,
     required this.overline,
     required this.title,
+    this.accent,
+    this.photo,
     this.actions,
   });
   final String overline;
   final String title;
+  final String? accent;
+  final String? photo;
   final List<Widget>? actions;
 
-  static const _radius = BorderRadius.vertical(bottom: Radius.circular(28));
+  static const _radius = BorderRadius.vertical(bottom: Radius.circular(32));
+
+  double get _height => photo == null ? (accent == null ? 92 : 118) : (accent == null ? 150 : 176);
 
   @override
-  Size get preferredSize => const Size.fromHeight(96);
+  Size get preferredSize => Size.fromHeight(_height);
 
   @override
-  Widget build(BuildContext context) => AppBar(
-    toolbarHeight: 96,
-    automaticallyImplyLeading: false,
-    titleSpacing: 20,
-    backgroundColor: Colors.transparent,
-    foregroundColor: Colors.white,
-    iconTheme: const IconThemeData(color: Colors.white),
-    actionsIconTheme: const IconThemeData(color: Colors.white),
-    systemOverlayStyle: SystemUiOverlayStyle.light,
-    shape: const RoundedRectangleBorder(borderRadius: _radius),
-    flexibleSpace: const _HeaderBackground(),
-    title: FadeSlideIn(
-      offset: 10,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            overline,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w500,
-              color: Color(0xCCFFFFFF),
+  Widget build(BuildContext context) {
+    final onPhoto = photo != null;
+    final fg = onPhoto ? Colors.white : AppColors.ink;
+    return AppBar(
+      toolbarHeight: _height,
+      automaticallyImplyLeading: false,
+      titleSpacing: 22,
+      backgroundColor: onPhoto ? AppColors.night : AppColors.background,
+      foregroundColor: fg,
+      iconTheme: IconThemeData(color: fg),
+      actionsIconTheme: IconThemeData(color: fg),
+      systemOverlayStyle: onPhoto ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      shape: onPhoto ? const RoundedRectangleBorder(borderRadius: _radius) : null,
+      flexibleSpace: onPhoto ? _PhotoBackground(photo!) : null,
+      title: FadeSlideIn(
+        offset: 10,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              overline,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: onPhoto ? const Color(0xCCFFFFFF) : AppColors.ink3,
+              ),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            title,
-            key: const Key('page_title'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-              color: Colors.white,
+            const SizedBox(height: 4),
+            Text(
+              title,
+              key: const Key('page_title'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 30,
+                height: 1.05,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1,
+                color: fg,
+              ),
             ),
-          ),
-        ],
+            if (accent != null)
+              Text(
+                accent!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.accent(30, color: onPhoto ? AppColors.lime : AppColors.ink2),
+              ),
+          ],
+        ),
       ),
-    ),
-    actions: [...?actions, const SizedBox(width: 8)],
-  );
+      actions: [...?actions, const SizedBox(width: 10)],
+    );
+  }
 }
 
-/// Fond de l'en-tête : dégradé et cercles translucides.
-class _HeaderBackground extends StatelessWidget {
-  const _HeaderBackground();
+/// Photo d'en-tête avec voile sombre (texte blanc lisible).
+class _PhotoBackground extends StatelessWidget {
+  const _PhotoBackground(this.asset);
+  final String asset;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BigAppBar._radius,
-    child: DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppGradients.brand),
-      child: Stack(
-        children: [
-          Positioned(right: -40, top: -50, child: _blob(170, 0.10)),
-          Positioned(right: 70, bottom: -70, child: _blob(120, 0.07)),
-          Positioned(left: -30, bottom: -40, child: _blob(90, 0.06)),
-        ],
-      ),
-    ),
-  );
-
-  static Widget _blob(double size, double alpha) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: Colors.white.withValues(alpha: alpha),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(asset, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox()),
+        const DecoratedBox(decoration: BoxDecoration(gradient: AppGradients.photoScrim)),
+      ],
     ),
   );
 }
@@ -147,7 +155,8 @@ class DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 20,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
             color: AppColors.ink,
           ),
         ),

@@ -11,35 +11,77 @@ final introEnabledProvider = Provider<bool>((ref) => true);
 /// Vrai pendant l'intro : l'animation de l'écran de connexion attend sa fin.
 final introPlaying = ValueNotifier<bool>(false);
 
-/// Logo RetouLink : carré arrondi en dégradé indigo → cyan, flèche de retour.
+/// Logo RetouLink : pastille citron, flèche de retour noire.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.size = 48, this.onDark = false});
   final double size;
   final bool onDark;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      gradient: AppGradients.accent,
-      borderRadius: BorderRadius.circular(size * 0.3),
-      border: onDark
-          ? Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5)
-          : null,
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.accent.withValues(alpha: onDark ? 0.45 : 0.30),
-          blurRadius: size * 0.45,
-          offset: Offset(0, size * 0.12),
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: const CustomPaint(painter: _MarkPainter()),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  const _MarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 40;
+    canvas.drawCircle(size.center(Offset.zero), size.width / 2, Paint()..color = AppColors.lime);
+    final stroke = Paint()
+      ..color = AppColors.ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.6 * k
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(13 * k, 26.5 * k)
+        ..lineTo(13 * k, 20.5 * k)
+        ..arcToPoint(Offset(19 * k, 14.5 * k), radius: Radius.circular(6 * k))
+        ..lineTo(27 * k, 14.5 * k),
+      stroke,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(23.5 * k, 10 * k)
+        ..lineTo(28 * k, 14.5 * k)
+        ..lineTo(23.5 * k, 19 * k),
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => false;
+}
+
+/// Logo + nom « retoulink » en minuscules.
+class BrandWordmark extends StatelessWidget {
+  const BrandWordmark({super.key, this.size = 30, this.color = Colors.white});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      BrandLogo(size: size),
+      SizedBox(width: size * 0.32),
+      Text(
+        'retoulink',
+        style: TextStyle(
+          fontFamily: AppFonts.sans,
+          fontSize: size * 0.74,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -size * 0.03,
+          color: color,
+          decoration: TextDecoration.none,
         ),
-      ],
-    ),
-    child: Icon(
-      Icons.assignment_return_rounded,
-      color: Colors.white,
-      size: size * 0.56,
-    ),
+      ),
+    ],
   );
 }
 
@@ -82,12 +124,12 @@ class RouteMotion extends StatelessWidget {
       children: [
         CustomPaint(size: size, painter: _RoutePainter(metric, _stopAt * t)),
         _pin(Offset(14, size.height - 22), Icons.storefront_rounded,
-            Colors.white, AppColors.primary),
+            AppColors.lime, AppColors.ink),
         _pin(
           Offset(size.width - 14, 22),
           Icons.warehouse_rounded,
-          arrived ? AppColors.accent : Colors.white,
-          arrived ? Colors.white : AppColors.primaryDark,
+          arrived ? AppColors.lime : Colors.white,
+          AppColors.ink,
           glow: arrived,
         ),
         Positioned(
@@ -97,17 +139,12 @@ class RouteMotion extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.ink,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.accent.withValues(alpha: 0.6),
-                  blurRadius: 14,
-                ),
-              ],
+              border: Border.all(color: AppColors.lime, width: 2),
             ),
             child: const Icon(Icons.local_shipping_rounded,
-                size: 19, color: AppColors.primary),
+                size: 18, color: AppColors.lime),
           ),
         ),
       ],
@@ -178,8 +215,7 @@ class _RoutePainter extends CustomPainter {
     canvas.drawPath(
       done,
       Paint()
-        ..shader = AppGradients.accent.createShader(Offset.zero & size)
-        ..color = AppColors.accent
+        ..color = AppColors.lime
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4
         ..strokeCap = StrokeCap.round,
@@ -260,7 +296,7 @@ class _IntroOverlayState extends ConsumerState<IntroOverlay>
               child: Opacity(
                 opacity: fadeOut,
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(gradient: AppGradients.brand),
+                  decoration: const BoxDecoration(color: AppColors.night),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -269,7 +305,7 @@ class _IntroOverlayState extends ConsumerState<IntroOverlay>
                           scale: 0.4 + 0.6 * logo,
                           child: Opacity(
                             opacity: logo.clamp(0, 1),
-                            child: const BrandLogo(size: 84, onDark: true),
+                            child: const BrandLogo(size: 84),
                           ),
                         ),
                         const SizedBox(height: 22),
@@ -278,11 +314,12 @@ class _IntroOverlayState extends ConsumerState<IntroOverlay>
                           child: Transform.translate(
                             offset: Offset(0, 12 * (1 - text)),
                             child: const Text(
-                              'RetouLink',
+                              'retoulink',
                               style: TextStyle(
-                                fontSize: 34,
+                                fontFamily: AppFonts.sans,
+                                fontSize: 36,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: -0.8,
+                                letterSpacing: -1.2,
                                 color: Colors.white,
                                 decoration: TextDecoration.none,
                               ),
@@ -294,7 +331,7 @@ class _IntroOverlayState extends ConsumerState<IntroOverlay>
                           width: 120 * line,
                           height: 3,
                           decoration: BoxDecoration(
-                            gradient: AppGradients.accent,
+                            color: AppColors.lime,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -302,11 +339,12 @@ class _IntroOverlayState extends ConsumerState<IntroOverlay>
                         Opacity(
                           opacity: line,
                           child: const Text(
-                            'Les retours fournisseurs, sans détour',
+                            'Tes retours, on s’en occupe.',
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xCCFFFFFF),
+                              fontFamily: AppFonts.serif,
+                              fontStyle: FontStyle.italic,
+                              fontSize: 20,
+                              color: AppColors.lime,
                               decoration: TextDecoration.none,
                             ),
                           ),
@@ -324,7 +362,7 @@ class _IntroOverlayState extends ConsumerState<IntroOverlay>
   }
 }
 
-/// Fond décoratif des écrans de marque : dégradé et cercles lumineux.
+/// Fond sombre des écrans de marque.
 class BrandBackdrop extends StatelessWidget {
   const BrandBackdrop({super.key, required this.child, this.radius = 32});
   final Widget child;
@@ -335,30 +373,7 @@ class BrandBackdrop extends StatelessWidget {
     borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
     child: DecoratedBox(
       decoration: const BoxDecoration(gradient: AppGradients.brand),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -60,
-            top: -60,
-            child: _glow(220, AppColors.accent.withValues(alpha: 0.22)),
-          ),
-          Positioned(
-            left: -50,
-            bottom: -80,
-            child: _glow(200, AppColors.violet.withValues(alpha: 0.35)),
-          ),
-          child,
-        ],
-      ),
-    ),
-  );
-
-  static Widget _glow(double size, Color color) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+      child: child,
     ),
   );
 }

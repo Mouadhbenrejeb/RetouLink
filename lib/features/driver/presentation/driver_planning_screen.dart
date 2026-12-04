@@ -172,7 +172,7 @@ class _PlanningRow extends StatelessWidget {
                                     color: AppColors.ink)),
                           ),
                           const SizedBox(width: 8),
-                          CollectionStatusPill(c.status),
+                          CollectionStatusPill(c.status, response: c.driverResponse),
                         ],
                       ),
                       const SizedBox(height: 4),

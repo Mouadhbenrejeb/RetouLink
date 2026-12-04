@@ -20,6 +20,8 @@ class FleetScreen extends ConsumerWidget {
       appBar: const BigAppBar(
         overline: 'Administration',
         title: 'Flotte',
+        accent: 'camions et chauffeurs.',
+        photo: 'assets/images/fleet.jpg',
         actions: [LogoutButton()],
       ),
       floatingActionButton: FloatingActionButton.extended(

@@ -37,6 +37,22 @@ enum StopStatus {
       .firstWhere((s) => s.name == name, orElse: () => StopStatus.toDo);
 }
 
+/// Réponse du chauffeur à une mission attribuée : il l'accepte avant de
+/// partir, ou la refuse (avec un motif) et la logistique la réattribue.
+enum DriverResponse {
+  pending('À confirmer'),
+  accepted('Acceptée'),
+  refused('Refusée');
+
+  const DriverResponse(this.label);
+  final String label;
+
+  /// Les collectes créées avant cette fonction n'ont pas de réponse : elles
+  /// sont considérées comme acceptées.
+  static DriverResponse fromName(String? name) => DriverResponse.values
+      .firstWhere((s) => s.name == name, orElse: () => DriverResponse.accepted);
+}
+
 DateTime? _parseDate(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
 /// Arrêt d'une collecte, dans l'ordre de passage.
@@ -174,10 +190,24 @@ class Collection {
     required this.createdAt,
     this.createdByUid,
     this.completedAt,
+    this.driverResponse = DriverResponse.accepted,
+    this.driverRespondedAt,
+    this.refuseReason,
   });
 
   final String id;
   final String zone;
+
+  /// Réponse du chauffeur (mission à confirmer, acceptée ou refusée).
+  final DriverResponse driverResponse;
+  final DateTime? driverRespondedAt;
+
+  /// Motif donné par le chauffeur s'il refuse.
+  final String? refuseReason;
+
+  /// Mission attribuée que le chauffeur doit encore accepter ou refuser.
+  bool get awaitsDriver =>
+      status == CollectionStatus.accepted && driverResponse == DriverResponse.pending;
 
   /// Jour de la collecte (sans l'heure).
   final DateTime date;
@@ -208,13 +238,19 @@ class Collection {
     List<CollectionStop>? stops,
     CollectionStatus? status,
     DateTime? completedAt,
+    DriverResponse? driverResponse,
+    DateTime? driverRespondedAt,
+    String? refuseReason,
+    String? driverId,
+    String? driverName,
+    bool clearResponse = false,
   }) =>
       Collection(
         id: id,
         zone: zone,
         date: date,
-        driverId: driverId,
-        driverName: driverName,
+        driverId: driverId ?? this.driverId,
+        driverName: driverName ?? this.driverName,
         vehicleId: vehicleId,
         vehiclePlate: vehiclePlate,
         vehicleCapacity: vehicleCapacity,
@@ -229,6 +265,10 @@ class Collection {
         createdAt: createdAt,
         createdByUid: createdByUid,
         completedAt: completedAt ?? this.completedAt,
+        driverResponse: driverResponse ?? this.driverResponse,
+        driverRespondedAt:
+            clearResponse ? driverRespondedAt : driverRespondedAt ?? this.driverRespondedAt,
+        refuseReason: clearResponse ? refuseReason : refuseReason ?? this.refuseReason,
       );
 
   int get totalParcels => stops.fold(0, (s, r) => s + r.parcels);
@@ -279,6 +319,7 @@ class Collection {
         createdBy: by,
         createdAt: at,
         createdByUid: byUid,
+        driverResponse: DriverResponse.pending,
       );
 
   /// Champs enregistrés (les dates sont converties par le dépôt).
@@ -303,6 +344,10 @@ class Collection {
         'createdBy': createdBy,
         if (createdByUid != null) 'createdByUid': createdByUid,
         if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
+        'driverResponse': driverResponse.name,
+        if (driverRespondedAt != null)
+          'driverRespondedAt': driverRespondedAt!.toIso8601String(),
+        if (refuseReason != null) 'refuseReason': refuseReason,
       };
 
   factory Collection.fromMap(String id, Map<String, dynamic> m,
@@ -332,6 +377,9 @@ class Collection {
         createdAt: createdAt,
         createdByUid: m['createdByUid'] as String?,
         completedAt: _parseDate(m['completedAt']),
+        driverResponse: DriverResponse.fromName(m['driverResponse'] as String?),
+        driverRespondedAt: _parseDate(m['driverRespondedAt']),
+        refuseReason: m['refuseReason'] as String?,
       );
 }
 
@@ -373,7 +421,11 @@ void checkCanAccept(PlanningProposal p, AppUser user, {DateTime? now}) {
       continue;
     }
     final d = dayOf(c.date);
-    drivers.putIfAbsent(d, () => {}).add(c.driverId);
+    // Mission refusée : le chauffeur est libre, le véhicule reste réservé
+    // jusqu'à la réattribution.
+    if (c.driverResponse != DriverResponse.refused) {
+      drivers.putIfAbsent(d, () => {}).add(c.driverId);
+    }
     vehicles.putIfAbsent(d, () => {}).add(c.vehicleId);
   }
   return (drivers: drivers, vehicles: vehicles);
@@ -406,6 +458,15 @@ abstract class CollectionsRepository {
   Future<StopUpdate> updateStop(
       String collectionId, int order, StopAction action, AppUser driver,
       {String? comment});
+
+  /// Réponse du chauffeur à sa mission : acceptée, ou refusée avec un
+  /// motif. La logistique est prévenue dans les deux cas.
+  Future<Collection> respondToMission(String collectionId, AppUser driver,
+      {required bool accept, String? reason});
+
+  /// Réattribue une mission refusée à un autre chauffeur (responsable
+  /// logistique) : la mission repasse « À confirmer » pour lui.
+  Future<Collection> reassignDriver(String collectionId, DriverProfile driver, AppUser by);
 
   /// Accepte la proposition : crée la collecte et passe ses demandes à
   /// « Planifiée » (avec une entrée d'historique), en une seule opération.

@@ -6,7 +6,10 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../driver/domain/tour.dart';
+import '../../driver/presentation/driver_home_screen.dart' show CollectionStatusPill;
 import '../../driver/presentation/stop_widgets.dart';
+import '../domain/planning.dart' show dayOf;
+import '../domain/resources.dart';
 import '../domain/collection.dart';
 import 'route_map.dart';
 
@@ -24,7 +27,7 @@ class CollectionDetailScreen extends ConsumerWidget {
       appBar: DetailAppBar(
         overline: c?.zone ?? 'Collecte',
         title: c == null ? 'Collecte' : formatLongDate(c.date),
-        trailing: c == null ? null : CollectionBadge(c.status),
+        trailing: c == null ? null : CollectionBadge(c.status, response: c.driverResponse),
       ),
       body: AsyncBody(
         value: value,
@@ -33,6 +36,11 @@ class CollectionDetailScreen extends ConsumerWidget {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
+                  if (c.status == CollectionStatus.accepted &&
+                      c.driverResponse != DriverResponse.accepted) ...[
+                    _DriverResponseBox(c),
+                    const SizedBox(height: 12),
+                  ],
                   RouteMap(
                       depot: c.depot,
                       stops: [for (final s in c.stops) s.toPlanningStop()]),
@@ -126,21 +134,116 @@ class CollectionDetailScreen extends ConsumerWidget {
   }
 }
 
-/// Badge du statut d'une collecte.
+/// Badge du statut d'une collecte, avec la réponse du chauffeur tant
+/// qu'elle n'est pas « acceptée » (même rendu que côté chauffeur).
 class CollectionBadge extends StatelessWidget {
-  const CollectionBadge(this.status, {super.key});
+  const CollectionBadge(this.status, {super.key, this.response = DriverResponse.accepted});
   final CollectionStatus status;
+  final DriverResponse response;
 
   @override
-  Widget build(BuildContext context) => Pill(
-      status.label,
-      switch (status) {
-        CollectionStatus.cancelled =>
-          (background: AppColors.dangerContainer, foreground: AppColors.danger),
-        CollectionStatus.done =>
-          (background: const Color(0xFFDCFCE7), foreground: AppColors.success),
-        CollectionStatus.inProgress =>
-          (background: AppColors.infoContainer, foreground: AppColors.info),
-        _ => (background: const Color(0xFFEDE9FE), foreground: const Color(0xFF6D28D9)),
-      });
+  Widget build(BuildContext context) => CollectionStatusPill(status, response: response);
+}
+
+/// Réponse du chauffeur : en attente, ou refus avec son motif et le
+/// bouton de réattribution.
+class _DriverResponseBox extends ConsumerStatefulWidget {
+  const _DriverResponseBox(this.c);
+  final Collection c;
+
+  @override
+  ConsumerState<_DriverResponseBox> createState() => _DriverResponseBoxState();
+}
+
+class _DriverResponseBoxState extends ConsumerState<_DriverResponseBox> {
+  bool _busy = false;
+
+  Future<void> _reassign() async {
+    final c = widget.c;
+    final all = ref.read(collectionsProvider).value ?? const <Collection>[];
+    final busy = busyFrom(all.where((o) => o.id != c.id)).drivers[dayOf(c.date)] ?? const {};
+    final drivers = [
+      for (final d in ref.read(driversProvider).value ?? const <DriverProfile>[])
+        if (d.available && d.id != c.driverId && !busy.contains(d.id)) d,
+    ];
+    final picked = await showModalBottomSheet<DriverProfile>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: drivers.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.fromLTRB(24, 8, 24, 32),
+                child: Text('Aucun autre chauffeur libre ce jour-là.',
+                    key: Key('reassign_none')),
+              )
+            : ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.only(bottom: 16),
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                    child: Text('Confier la mission à…',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  ),
+                  for (final d in drivers)
+                    ListTile(
+                      key: Key('reassign_${d.id}'),
+                      leading: const CircleAvatar(
+                        backgroundColor: AppColors.accent,
+                        child: Icon(Icons.person_outline, color: AppColors.ink),
+                      ),
+                      title: Text(d.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: d.phone.isEmpty ? null : Text(d.phone),
+                      onTap: () => Navigator.of(ctx).pop(d),
+                    ),
+                ],
+              ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final by = ref.read(authRepositoryProvider).currentUser;
+    if (by == null) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(collectionsRepositoryProvider).reassignDriver(c.id, picked, by);
+      if (mounted) showMessage(context, 'Mission confiée à ${picked.name}. Il doit la confirmer.');
+    } on TourException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (mounted) showMessage(context, 'Réattribution impossible : $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.c;
+    if (c.driverResponse == DriverResponse.pending) {
+      return InfoBox(
+        '${c.driverName} n’a pas encore confirmé la mission.',
+        key: const Key('driver_pending'),
+        tone: InfoBoxTone.info,
+        icon: Icons.hourglass_top_rounded,
+      );
+    }
+    return InfoBox(
+      '${c.driverName} a refusé la mission'
+      '${c.driverRespondedAt == null ? '' : ' le ${formatDateTime(c.driverRespondedAt!)}'}.',
+      key: const Key('driver_refused'),
+      tone: InfoBoxTone.danger,
+      icon: Icons.do_not_disturb_on_outlined,
+      children: [
+        if ((c.refuseReason ?? '').isNotEmpty) Text('« ${c.refuseReason} »'),
+        const SizedBox(height: 10),
+        AppButton(
+          key: const Key('reassign'),
+          label: 'Confier à un autre chauffeur',
+          icon: Icons.swap_horiz,
+          loading: _busy,
+          onPressed: _busy ? null : _reassign,
+        ),
+      ],
+    );
+  }
 }

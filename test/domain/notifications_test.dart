@@ -34,7 +34,7 @@ void main() {
       final c = db.collections[demoTourId]!;
       final list = notificationsForCollectionAccepted(c, _supplier, at: now);
       expect(list.first.userId, 'u-driver');
-      expect(list.first.title, 'Nouvelle collecte attribuée');
+      expect(list.first.title, 'Nouvelle mission à confirmer');
       expect(list.skip(1).map((n) => n.userId),
           ['u-store', 'u-store-chenini', 'u-store-ghannouch', 'u-store-metouia']);
     });

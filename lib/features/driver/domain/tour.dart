@@ -1,5 +1,7 @@
 import '../../auth/domain/app_user.dart';
 import '../../planning/domain/collection.dart';
+import '../../planning/domain/planning.dart' show dayOf;
+import '../../planning/domain/resources.dart';
 import '../../returns/domain/return_request.dart';
 
 /// Action du chauffeur sur un arrêt (US17).
@@ -38,6 +40,7 @@ List<Collection> driverTour(Iterable<Collection> collections, String driverId,
   final list = collections
       .where((c) =>
           c.driverId == driverId &&
+          c.driverResponse != DriverResponse.refused &&
           (active(c) || (c.status == CollectionStatus.done && isToday(c, now))))
       .toList();
   list.sort((a, b) {
@@ -102,6 +105,9 @@ StopUpdate decideStopUpdate(
     throw TourException('La collecte est « ${c.status.label} » : '
         'elle ne peut plus être modifiée.');
   }
+  if (c.driverResponse != DriverResponse.accepted) {
+    throw const TourException('Accepte d’abord la mission pour commencer la tournée.');
+  }
   final index = c.stops.indexWhere((s) => s.order == order);
   if (index < 0) throw TourException('Arrêt introuvable : $order');
   final current = c.stops[index];
@@ -137,6 +143,58 @@ StopUpdate decideStopUpdate(
             at: now,
             note: '${stop.parcels} colis collectés · ${c.vehiclePlate}')
         : null,
+  );
+}
+
+/// Réponse du chauffeur à une mission (acceptée, ou refusée avec un motif).
+///
+/// - seul le chauffeur de la collecte répond ;
+/// - la collecte doit être planifiée et encore « À confirmer » ;
+/// - un refus demande un motif.
+Collection decideDriverResponse(Collection c, AppUser driver,
+    {required bool accept, String? reason, DateTime? at}) {
+  if (driver.role != UserRole.driver || driver.id != c.driverId) {
+    throw const TourException('Seul le chauffeur de la mission peut y répondre.');
+  }
+  if (!c.awaitsDriver) {
+    throw TourException(c.status == CollectionStatus.accepted
+        ? 'Mission déjà « ${c.driverResponse.label} ».'
+        : 'La collecte est « ${c.status.label} » : plus de réponse possible.');
+  }
+  final note = reason?.trim() ?? '';
+  if (!accept && note.isEmpty) {
+    throw const TourException('Dis en deux mots pourquoi tu refuses la mission.');
+  }
+  return c.copyWith(
+    driverResponse: accept ? DriverResponse.accepted : DriverResponse.refused,
+    driverRespondedAt: at ?? DateTime.now(),
+    refuseReason: accept ? null : note,
+  );
+}
+
+/// Réattribution d'une mission refusée (responsable logistique) :
+/// - la mission doit être planifiée et refusée par son chauffeur ;
+/// - le nouveau chauffeur doit être disponible et libre ce jour-là.
+Collection decideReassign(Collection c, DriverProfile driver, AppUser by,
+    {required Iterable<Collection> all}) {
+  if (by.role != UserRole.supplier) {
+    throw const TourException('Seul le responsable logistique peut réattribuer une mission.');
+  }
+  if (c.status != CollectionStatus.accepted || c.driverResponse != DriverResponse.refused) {
+    throw const TourException('Seule une mission refusée peut être réattribuée.');
+  }
+  if (!driver.available) {
+    throw TourException('${driver.name} est indisponible.');
+  }
+  final busy = busyFrom(all.where((o) => o.id != c.id)).drivers[dayOf(c.date)] ?? const {};
+  if (busy.contains(driver.id)) {
+    throw TourException('${driver.name} a déjà une collecte ce jour-là.');
+  }
+  return c.copyWith(
+    driverId: driver.id,
+    driverName: driver.name,
+    driverResponse: DriverResponse.pending,
+    clearResponse: true,
   );
 }
 

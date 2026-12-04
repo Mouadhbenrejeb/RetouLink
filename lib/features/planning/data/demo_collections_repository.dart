@@ -7,6 +7,7 @@ import '../../driver/domain/tour.dart';
 import '../../returns/domain/return_request.dart';
 import '../domain/collection.dart';
 import '../domain/planning.dart';
+import '../domain/resources.dart';
 
 class DemoCollectionsRepository implements CollectionsRepository {
   DemoCollectionsRepository(this._db, {NotificationsRepository? notifications})
@@ -55,6 +56,29 @@ class DemoCollectionsRepository implements CollectionsRepository {
     _db.notify();
     await _notify(notificationsForStopUpdate(update, driver));
     return update;
+  }
+
+  @override
+  Future<Collection> reassignDriver(String collectionId, DriverProfile driver, AppUser by) async {
+    final current = _db.collections[collectionId];
+    if (current == null) throw TourException('Collecte introuvable : $collectionId');
+    final c = decideReassign(current, driver, by, all: _db.collections.values);
+    _db.collections[collectionId] = c;
+    _db.notify();
+    await _notify(notificationsForReassign(c, by));
+    return c;
+  }
+
+  @override
+  Future<Collection> respondToMission(String collectionId, AppUser driver,
+      {required bool accept, String? reason}) async {
+    final current = _db.collections[collectionId];
+    if (current == null) throw TourException('Collecte introuvable : $collectionId');
+    final c = decideDriverResponse(current, driver, accept: accept, reason: reason);
+    _db.collections[collectionId] = c;
+    _db.notify();
+    await _notify(notificationsForDriverResponse(c, driver));
+    return c;
   }
 
   @override

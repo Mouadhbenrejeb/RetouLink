@@ -35,6 +35,8 @@ class PlanningScreen extends ConsumerWidget {
       appBar: const BigAppBar(
         overline: 'Responsable logistique',
         title: 'Collectes',
+        accent: 'qui passe où.',
+        photo: 'assets/images/fleet.jpg',
         actions: [NotificationBell(), LogoutButton()],
       ),
       bottomNavigationBar: const SupplierBottomNav(selectedIndex: 1),
@@ -176,7 +178,7 @@ class _CollectionTile extends StatelessWidget {
                 ],
               ),
             ),
-            CollectionBadge(c.status),
+            CollectionBadge(c.status, response: c.driverResponse),
             const Icon(Icons.chevron_right, color: AppColors.ink3),
           ],
         ),
