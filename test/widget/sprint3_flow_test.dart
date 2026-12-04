@@ -98,7 +98,7 @@ void main() {
     await pumpDemoApp(tester);
     await loginAs(tester, 'chauffeur2@retoulink.tn');
     expect(find.byKey(const Key('driver_empty')), findsOneWidget);
-    expect(find.text('Aucune collecte attribuée'), findsOneWidget);
+    expect(find.text('Rien de prévu pour toi'), findsOneWidget);
   });
 
   testWidgets('chauffeur : arrivé, collecté, problème avec commentaire (US17)',

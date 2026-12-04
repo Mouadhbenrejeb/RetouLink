@@ -65,12 +65,28 @@ String routeKey(List<GeoPoint> points) => points.map((p) => '${p.lat},${p.lng}')
 
 /// Trajet d'une collecte sur la carte (US14 ; CARTO ou OpenStreetMap) : dépôt, magasins
 /// numérotés dans l'ordre de passage et tracé dépôt → arrêts → dépôt.
+///
+/// [dark] : fond nuit (tuiles OSM assombries, sans clé), trajet citron —
+/// la vue du chauffeur. [focus] : index de l'arrêt suivant, mis en avant.
 class RouteMap extends ConsumerWidget {
-  const RouteMap({super.key, required this.depot, required this.stops, this.height = 260});
+  const RouteMap({
+    super.key,
+    required this.depot,
+    required this.stops,
+    this.height = 260,
+    this.dark = false,
+    this.focus,
+    this.radius = 16,
+    this.showChip = true,
+  });
 
   final Depot depot;
   final List<PlanningStop> stops;
   final double height;
+  final bool dark;
+  final int? focus;
+  final double radius;
+  final bool showChip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,21 +100,24 @@ class RouteMap extends ConsumerWidget {
         : ref.watch(roadRouteProvider(routeKey(waypoints)));
     final route = routeAsync?.value ?? straightLine(waypoints);
     final loading = routeAsync != null && routeAsync.isLoading;
+    final path = [for (final p in route.path) LatLng(p.lat, p.lng)];
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(radius),
       child: Container(
         key: const Key('route_map'),
         height: height,
         decoration: BoxDecoration(
-          color: AppColors.surfaceVariant,
-          border: Border.all(color: AppColors.divider),
-          borderRadius: BorderRadius.circular(16),
+          color: dark ? const Color(0xFF1B1922) : AppColors.surfaceVariant,
+          border: dark ? null : Border.all(color: AppColors.divider),
+          borderRadius: BorderRadius.circular(radius),
         ),
         child: FlutterMap(
           // Recadrage quand l'itinéraire routier arrive : la route peut sortir
           // du rectangle formé par le dépôt et les arrêts.
           key: ValueKey(route.isRoad),
           options: MapOptions(
+            // Fond visible pendant le chargement des tuiles.
+            backgroundColor: dark ? const Color(0xFF1B1922) : const Color(0xFFE6E1D6),
             initialCenter: depotPoint,
             initialZoom: 11,
             initialCameraFit: all.length < 2
@@ -127,15 +146,23 @@ class RouteMap extends ConsumerWidget {
                 subdomains: mapTileSource().subdomains,
                 userAgentPackageName: 'tn.isggabes.retoulink',
                 maxZoom: 19,
+                tileBuilder: dark ? _nightTile : null,
               ),
             PolylineLayer(
               polylines: [
+                // Halo sous le trajet (vue nuit).
+                if (dark && route.isRoad)
+                  Polyline(
+                    points: path,
+                    color: AppColors.accent.withValues(alpha: 0.22),
+                    strokeWidth: 14,
+                  ),
                 Polyline(
-                  points: [for (final p in route.path) LatLng(p.lat, p.lng)],
-                  color: AppColors.primary,
+                  points: path,
+                  color: dark ? AppColors.accent : AppColors.primary,
                   strokeWidth: route.isRoad ? 5 : 3,
-                  borderColor: Colors.white,
-                  borderStrokeWidth: 1.5,
+                  borderColor: dark ? const Color(0xFF141218) : Colors.white,
+                  borderStrokeWidth: dark ? 1 : 1.5,
                   // Tracé à vol d'oiseau (chargement ou secours) : en pointillés.
                   pattern: route.isRoad
                       ? const StrokePattern.solid()
@@ -151,39 +178,44 @@ class RouteMap extends ConsumerWidget {
                   height: 36,
                   child: Tooltip(
                     message: depot.name,
-                    child: const _Pin(
-                      key: Key('map_depot'),
-                      color: AppColors.ink,
-                      child: Icon(Icons.warehouse, size: 18, color: Colors.white),
+                    child: _Pin(
+                      key: const Key('map_depot'),
+                      color: dark ? AppColors.primary : AppColors.ink,
+                      child: const Icon(Icons.warehouse, size: 18, color: Colors.white),
                     ),
                   ),
                 ),
                 for (final (i, s) in stops.indexed)
                   Marker(
                     point: LatLng(s.lat, s.lng),
-                    width: 32,
-                    height: 32,
+                    width: focus == i ? 40 : 32,
+                    height: focus == i ? 40 : 32,
                     child: Tooltip(
                       message: s.storeName,
                       child: _Pin(
                         key: Key('map_stop_${i + 1}'),
-                        color: AppColors.primary,
+                        color: !dark
+                            ? AppColors.primary
+                            : focus == i
+                                ? AppColors.accent
+                                : Colors.white,
+                        border: dark ? const Color(0xFF141218) : Colors.white,
                         child: Text('${i + 1}',
-                            style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white)),
+                            style: TextStyle(
+                                fontSize: focus == i ? 15 : 13,
+                                fontWeight: FontWeight.w800,
+                                color: dark ? AppColors.ink : Colors.white)),
                       ),
                     ),
                   ),
               ],
             ),
-            if (stops.isNotEmpty)
+            if (stops.isNotEmpty && showChip)
               Align(
                 alignment: Alignment.topLeft,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 8, 56, 8),
-                  child: _RouteChip(route: route, loading: loading),
+                  child: _RouteChip(route: route, loading: loading, dark: dark),
                 ),
               ),
             Align(
@@ -191,14 +223,16 @@ class RouteMap extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.all(6),
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: Color(0xCCFFFFFF),
-                    borderRadius: BorderRadius.all(Radius.circular(6)),
+                  decoration: BoxDecoration(
+                    color: dark ? const Color(0xB3141218) : const Color(0xCCFFFFFF),
+                    borderRadius: const BorderRadius.all(Radius.circular(6)),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     child: Text(mapAttribution,
-                        style: const TextStyle(fontSize: 10, color: AppColors.ink2)),
+                        style: TextStyle(
+                            fontSize: 10,
+                            color: dark ? AppColors.onDarkMuted : AppColors.ink2)),
                   ),
                 ),
               ),
@@ -213,9 +247,10 @@ class RouteMap extends ConsumerWidget {
 /// Étiquette de l'itinéraire : routier (distance et durée par la route),
 /// en cours de calcul, ou à vol d'oiseau si le service ne répond pas.
 class _RouteChip extends StatelessWidget {
-  const _RouteChip({required this.route, required this.loading});
+  const _RouteChip({required this.route, required this.loading, this.dark = false});
   final RoadRoute route;
   final bool loading;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -229,24 +264,34 @@ class _RouteChip extends StatelessWidget {
       label: text,
       child: DecoratedBox(
         key: Key(route.isRoad ? 'route_chip_road' : 'route_chip_straight'),
-        decoration: const BoxDecoration(
-          color: Color(0xEFFFFFFF),
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 3, offset: Offset(0, 1))],
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xE6141218) : const Color(0xEFFFFFFF),
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x22000000), blurRadius: 3, offset: Offset(0, 1)),
+          ],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14, color: route.isRoad ? AppColors.primary : AppColors.ink3),
+              Icon(icon,
+                  size: 14,
+                  color: dark
+                      ? AppColors.accent
+                      : route.isRoad
+                          ? AppColors.primary
+                          : AppColors.ink3),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(text,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: dark ? Colors.white : AppColors.ink)),
               ),
             ],
           ),
@@ -256,9 +301,27 @@ class _RouteChip extends StatelessWidget {
   }
 }
 
+/// Tuile « nuit » : OpenStreetMap passé en négatif et désaturé, ce qui
+/// donne un fond sombre lisible sans fournisseur payant.
+Widget _nightTile(BuildContext context, Widget tile, TileImage _) => ColorFiltered(
+      colorFilter: const ColorFilter.matrix(<double>[
+        -0.30, -0.55, -0.10, 0, 232, //
+        -0.30, -0.55, -0.10, 0, 228, //
+        -0.28, -0.52, -0.10, 0, 240, //
+        0, 0, 0, 1, 0,
+      ]),
+      child: tile,
+    );
+
 class _Pin extends StatelessWidget {
-  const _Pin({super.key, required this.color, required this.child});
+  const _Pin({
+    super.key,
+    required this.color,
+    required this.child,
+    this.border = Colors.white,
+  });
   final Color color;
+  final Color border;
   final Widget child;
 
   @override
@@ -267,7 +330,7 @@ class _Pin extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
+          border: Border.all(color: border, width: 2),
           boxShadow: const [
             BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1)),
           ],
