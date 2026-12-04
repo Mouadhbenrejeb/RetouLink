@@ -6,9 +6,9 @@ Une fiche PDF par membre : ses tickets Jira (projet SCRUM) avec la user story, s
 |---|---|---|---|---|
 | Mouadh Rejeb | Scrum Master + Développeur | 8 | 24 | [PDF](RetouLink-taches-Mouadh-Rejeb.pdf) |
 | Abdelkader Guesmi | Product Owner | 9 | 21 | [PDF](RetouLink-taches-Abdelkader-Guesmi.pdf) |
-| Nacim Rached | Développeur / UX & tests | 5 | 13 | [PDF](RetouLink-taches-Nacim-Rached.pdf) |
+| Nacim Rached | Développeur / UX & tests | 6 | 18 | [PDF](RetouLink-taches-Nacim-Rached.pdf) |
 | Raouf Nafkha | Développeur | 6 | 25 | [PDF](RetouLink-taches-Raouf-Nafkha.pdf) |
 | Jalila Zagrouba | Développeuse | 6 | 24 | [PDF](RetouLink-taches-Jalila-Zagrouba.pdf) |
 | Shayma (Chaima) Othmeni | Développeuse | 7 | 18 | [PDF](RetouLink-taches-Shayma-Othmeni.pdf) |
 
-Total : 41 tickets (epics exclus), état du tableau Jira au 02/12/2026. Régénérer : `python tools/make_member_pdfs.py`.
+Total : 42 tickets (epics exclus), état du tableau Jira au 04/12/2026. Régénérer : `python tools/make_member_pdfs.py`.

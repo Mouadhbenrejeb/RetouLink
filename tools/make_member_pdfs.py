@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "equipe")
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 JIRA = "https://retoulink.atlassian.net/browse/"
-DATE = "02/12/2026"
+DATE = "04/12/2026"
 
 backlog = json.load(open(os.path.join(ROOT, "docs", "backlog.json"), encoding="utf-8"))
 keys = json.load(open(os.path.join(ROOT, "docs", "jira-keys.json"), encoding="utf-8"))["items"]
@@ -79,6 +79,7 @@ WHERE = {
     "US20": "lib/features/admin/presentation/edit_user_screen.dart",
     "US21": "lib/features/admin/presentation/fleet_screen.dart ; stores_screen.dart",
     "US22": "lib/features/review/presentation/statistics_screen.dart",
+    "US23": "lib/core/theme/app_theme.dart ; lib/core/widgets/motion.dart ; lib/core/widgets/brand.dart (intro, animation de connexion)",
 }
 
 # Étapes du scénario complet (docs/10-scenario-complet.md) qui démontrent chaque story.

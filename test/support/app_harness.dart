@@ -6,6 +6,7 @@ import 'package:retoulink/features/planning/domain/road_route.dart';
 import 'package:retoulink/app.dart';
 import 'package:retoulink/core/demo/demo_database.dart';
 import 'package:retoulink/core/providers.dart';
+import 'package:retoulink/core/widgets/brand.dart';
 import 'package:retoulink/features/planning/presentation/route_map.dart';
 
 /// Lance l'application en mode démo sur un grand écran.
@@ -26,6 +27,7 @@ List<Override> testOverrides(DemoDatabase db) => [
       ...demoOverrides(db),
       mapTilesEnabledProvider.overrideWithValue(false),
       routingServiceProvider.overrideWithValue(const StraightLineRouting()),
+      introEnabledProvider.overrideWithValue(false),
     ];
 
 String? pageTitle(WidgetTester tester) =>

@@ -697,6 +697,26 @@
         "Collectes : nombre, taux de remplissage moyen, colis collectés, arrêts en problème",
         "Valeurs affichées en texte (pas seulement en couleur) ; état vide sans données"
       ]
+    },
+    {
+      "id": "US23",
+      "type": "Story",
+      "epic": "E0",
+      "sprint": "S4",
+      "assignee": "NR",
+      "moscow": "Should",
+      "points": 5,
+      "done": true,
+      "title": "Refonte visuelle et animations (motion design)",
+      "story": "En tant qu'utilisateur, je veux une interface moderne et animée (motion design) afin que l'application soit agréable et professionnelle.",
+      "criteria": [
+        "Nouvelle palette : dégradé nuit → indigo → violet, accent cyan ; contrastes des badges ≥ 4,5:1",
+        "Intro animée au lancement (logo, nom, slogan) et fond de lancement Android aux couleurs de la marque",
+        "Écran de connexion : animation d'une camionnette qui suit la route du magasin au dépôt",
+        "En-têtes en dégradé, cartes à ombre douce, bouton principal en dégradé",
+        "Animations : cartes en cascade, compteurs qui défilent, barres qui se remplissent, transitions de page",
+        "Animations finies (aucune boucle) ; les 182 tests automatisés passent"
+      ]
     }
   ]
 }

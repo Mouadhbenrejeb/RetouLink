@@ -39,7 +39,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
 
   bool _accepts(AppUser u) {
     final q = _search.text.trim().toLowerCase();
-    final matchesText = q.isEmpty ||
+    final matchesText =
+        q.isEmpty ||
         u.name.toLowerCase().contains(q) ||
         u.email.toLowerCase().contains(q);
     return matchesText && (_role == null || u.role == _role);
@@ -66,7 +67,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         data: (list) {
           final visible = list.where(_accepts).toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             children: [
               TextField(
                 key: const Key('user_search'),
@@ -81,14 +82,21 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
               const SizedBox(height: 12),
               FilterChips<UserRole?>(
                 options: [
-                  ChipOption(null, 'Tous · ${list.length}',
-                      key: const Key('role_filter_all')),
+                  ChipOption(
+                    null,
+                    'Tous · ${list.length}',
+                    key: const Key('role_filter_all'),
+                  ),
                   for (final (role, label) in const [
                     (UserRole.store, 'Magasins'),
                     (UserRole.driver, 'Chauffeurs'),
                     (UserRole.supplier, 'Fournisseurs'),
                   ])
-                    ChipOption(role, label, key: Key('role_filter_${role.name}')),
+                    ChipOption(
+                      role,
+                      label,
+                      key: Key('role_filter_${role.name}'),
+                    ),
                 ],
                 selected: _role,
                 onSelected: (r) => setState(() => _role = r),
@@ -100,8 +108,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
                   title: 'Aucun utilisateur',
                   message: 'Aucun compte ne correspond à la recherche.',
                 ),
-              for (final u in visible) ...[
-                _UserRow(u),
+              for (final (motionIndex, u) in visible.indexed) ...[
+                FadeSlideIn(index: motionIndex, child: _UserRow(u)),
                 const SizedBox(height: 8),
               ],
             ],
@@ -125,16 +133,16 @@ class _UserRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.divider),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key('user_${u.email}'),
-          onTap: () => context.push('/admin/utilisateur/${u.id}'),
-          child: Padding(
+    color: AppColors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: AppColors.divider),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      key: Key('user_${u.email}'),
+      onTap: () => context.push('/admin/utilisateur/${u.id}'),
+      child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
@@ -143,28 +151,40 @@ class _UserRow extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                  color: AppColors.surfaceVariant, shape: BoxShape.circle),
-              child: Text(_initials,
-                  style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink2)),
+                color: AppColors.surfaceVariant,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                _initials,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink2,
+                ),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(u.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.ink)),
+                  Text(
+                    u.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(u.active ? u.email : '${u.email} · désactivé',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.ink3)),
+                  Text(
+                    u.active ? u.email : '${u.email} · désactivé',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: AppColors.ink3),
+                  ),
                 ],
               ),
             ),
@@ -172,7 +192,7 @@ class _UserRow extends StatelessWidget {
             RoleBadge(u.role),
           ],
         ),
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 }

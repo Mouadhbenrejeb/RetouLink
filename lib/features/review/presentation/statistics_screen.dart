@@ -59,7 +59,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
           final stats = computeReturnStats(d.$1, d.$2, period: _period, now: now);
           final start = _period.startFrom(now);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               FilterChips<StatsPeriod>(
                 options: [
@@ -276,10 +276,16 @@ class _BarRow extends StatelessWidget {
                   height: 10,
                   color: AppColors.surfaceVariant,
                   alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: share.clamp(0.0, 1.0),
-                    heightFactor: 1,
-                    child: ColoredBox(color: color),
+                  // La barre se remplit à l'apparition.
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: share.clamp(0.0, 1.0)),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, w, _) => FractionallySizedBox(
+                      widthFactor: w,
+                      heightFactor: 1,
+                      child: ColoredBox(color: color),
+                    ),
                   ),
                 ),
               ),
